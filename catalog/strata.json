@@ -1,0 +1,40 @@
+{
+  "id": "strata",
+  "name": "Strata",
+  "order": 20,
+  "category": "DeveloperApplication",
+  "tagline": "A database studio for SQL and NoSQL databases.",
+  "description": [
+    "Strata browses, queries and edits SQL Server, Sybase ASE, PostgreSQL, MySQL and MariaDB, Oracle, SQLite, MongoDB and Redis.",
+    "It shows a navigator with on-disk sizes, editable data grids, a SQL editor with autocomplete and a MongoDB shell. No database client software needs installing."
+  ],
+  "features": [
+    "Database navigator with table and collection sizes",
+    "Editable data grid that saves in one transaction and detects conflicting changes",
+    "SQL editor with highlighting and autocomplete; your scripts come back at the next start",
+    "MongoDB documents as tree, table or JSON, plus a shell with autocomplete",
+    "Encrypted connections by default, read-only connections, passwords in the system keychain",
+    "Import connections from DBeaver and NoSQLBooster; strata command line"
+  ],
+  "releases": { "repo": "nachum-shmilovitz-66/strata-releases" },
+  "platforms": {
+    "macos": {
+      "requirements": "macOS 12 or later, Apple silicon and Intel",
+      "install": ["Open the **.pkg** and follow the installer. It is signed and notarized by Apple."]
+    },
+    "windows": {
+      "requirements": "Windows 10 or 11, x64 or ARM",
+      "install": [
+        "Run the setup for your processor (**x64** for most PCs, **ARM64** for Snapdragon and similar).",
+        "If Windows SmartScreen says it protected your PC, choose **More info** ▸ **Run anyway**: the setup isn't code-signed yet."
+      ]
+    },
+    "linux": {
+      "requirements": "x64 or ARM64; .deb or .rpm",
+      "install": [
+        "Ubuntu or Debian: `sudo apt install ./Strata-<version>-linux-x64.deb`; Fedora or RHEL: `sudo dnf install ./Strata-<version>-linux-x64.rpm`.",
+        "Nothing else is needed: .NET is included."
+      ]
+    }
+  }
+}

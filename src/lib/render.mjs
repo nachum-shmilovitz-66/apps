@@ -1,0 +1,271 @@
+// Page templates. Plain functions that return HTML strings; every dynamic value goes through `html` (escaped).
+
+import { html, raw, escape, safeUrl } from './html.mjs';
+import { groupByPlatform, formatSize, PLATFORMS } from './assets.mjs';
+import { renderMarkdown } from './markdown.mjs';
+
+// Stroked 24x24 line icons (RDPilot style: stroke 1.7, round caps). No brand logos.
+const GLYPHS = {
+  download: 'M12 4v11M7.5 10.5 12 15l4.5-4.5M5 19.5h14',
+  external: 'M14 5h5v5M19 5l-8 8M18 13.5V18a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h4.5',
+  back: 'M14.5 6 8.5 12l6 6',
+  shield: 'M12 3.5 5 6v5.5c0 4.2 3 7.6 7 9 4-1.4 7-4.8 7-9V6zM9 12l2.2 2.2L15.5 10',
+  grid: 'M5.5 4.5h4a1 1 0 0 1 1 1v4a1 1 0 0 1-1 1h-4a1 1 0 0 1-1-1v-4a1 1 0 0 1 1-1zM14.5 4.5h4a1 1 0 0 1 1 1v4a1 1 0 0 1-1 1h-4a1 1 0 0 1-1-1v-4a1 1 0 0 1 1-1zM5.5 13.5h4a1 1 0 0 1 1 1v4a1 1 0 0 1-1 1h-4a1 1 0 0 1-1-1v-4a1 1 0 0 1 1-1zM14.5 13.5h4a1 1 0 0 1 1 1v4a1 1 0 0 1-1 1h-4a1 1 0 0 1-1-1v-4a1 1 0 0 1 1-1z',
+  check: 'M5 12.5 10 17.5 19 7',
+  info: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 11v5.5M12 7.6v.1',
+};
+
+export function glyph(name, cls = 'glyph') {
+  return raw(
+    `<svg class="${cls}" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="${GLYPHS[name]}"/></svg>`,
+  );
+}
+
+export function formatDate(iso) {
+  if (!iso) return '';
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return '';
+  return new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' }).format(d);
+}
+
+function absolute(site, p) {
+  return `https://${site.domain}${p}`;
+}
+
+function jsonLd(data) {
+  // Inside <script type="application/ld+json">; "<" escaped so no text can close the tag.
+  return raw(`<script type="application/ld+json">${JSON.stringify(data).replace(/</g, '\\u003c')}</script>`);
+}
+
+const CSP =
+  "default-src 'none'; img-src 'self'; style-src 'self'; script-src 'self'; font-src 'self'; " +
+  "base-uri 'none'; form-action 'none'; manifest-src 'self'";
+
+export function layout(site, { title, description, path, image, body, extraHead = '' }) {
+  const url = absolute(site, path);
+  return `<!DOCTYPE html>
+${html`<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="${CSP}">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<title>${title}</title>
+<meta name="description" content="${description}">
+<link rel="canonical" href="${url}">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#F6F5F4" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#3E3C3A" media="(prefers-color-scheme: dark)">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="${site.title}">
+<meta property="og:title" content="${title}">
+<meta property="og:description" content="${description}">
+<meta property="og:url" content="${url}">
+<meta property="og:image" content="${absolute(site, image)}">
+<meta name="twitter:card" content="summary">
+<link rel="stylesheet" href="/assets/style.css?v=${site.buildId}">
+<script src="/assets/site.js?v=${site.buildId}" defer></script>
+${raw(extraHead)}
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="topbar">
+  <div class="wrap topbar-inner">
+    <a class="brand" href="/">${glyph('grid', 'brand-glyph')}<span>${site.title}</span></a>
+  </div>
+</header>
+<main id="main" class="wrap">
+${raw(body)}
+</main>
+<footer class="footer">
+  <div class="wrap footer-inner">
+    <span>© ${new Date().getUTCFullYear()} ${site.owner}</span>
+    <span class="dot" aria-hidden="true">·</span>
+    <span>Installers are downloaded from GitHub Releases.</span>
+    ${site.footerLinks?.length ? html`<span class="dot" aria-hidden="true">·</span>${site.footerLinks.map((l) => html`<a href="${safeUrl(l.url)}" rel="noopener">${l.label}</a> `)}` : ''}
+  </div>
+</footer>
+</body>
+</html>`}
+`;
+}
+
+function platformChips(platforms) {
+  return html`<ul class="chips" aria-label="Available for">${platforms.map(
+    (p) => html`<li class="chip">${PLATFORMS[p]?.label ?? p}</li>`,
+  )}</ul>`;
+}
+
+function appPlatforms(app) {
+  return Object.keys(app.platforms).sort((a, b) => PLATFORMS[a].order - PLATFORMS[b].order);
+}
+
+export function homePage(site, apps) {
+  const present = [...new Set(apps.flatMap(appPlatforms))].sort((a, b) => PLATFORMS[a].order - PLATFORMS[b].order);
+  const body = html`
+<section class="hero">
+  <h1>${site.title}</h1>
+  <p class="lead">${site.tagline}</p>
+</section>
+<div class="filters" role="group" aria-label="Show apps for" data-filters hidden>
+  <button type="button" class="segment" aria-pressed="true" data-filter="all">All</button>
+  ${present.map((p) => html`<button type="button" class="segment" aria-pressed="false" data-filter="${p}">${PLATFORMS[p].label}</button>`)}
+</div>
+<ul class="app-grid" id="apps">
+  ${apps.map(
+    (app) => html`
+  <li class="app-card" data-platforms="${appPlatforms(app).join(' ')}">
+    <a href="/${app.id}/" class="app-card-link">
+      <img class="app-icon" src="/assets/icons/${app.id}-256.png" alt="" width="64" height="64">
+      <div class="app-card-text">
+        <h2 class="app-name">${app.name}</h2>
+        <p class="app-tagline">${app.tagline}</p>
+        ${platformChips(appPlatforms(app))}
+        <p class="app-meta">Version ${app.release.version}<span class="dot" aria-hidden="true">·</span>${formatDate(app.release.publishedAt)}</p>
+      </div>
+    </a>
+  </li>`,
+  )}
+</ul>
+<p class="empty" data-empty hidden>No apps for this system yet.</p>
+`;
+  return layout(site, {
+    title: site.title,
+    description: site.tagline,
+    path: '/',
+    image: '/og-image.png',
+    body: String(body),
+  });
+}
+
+function downloadRow(asset) {
+  return html`
+<li class="row" data-platform="${asset.platform}" data-arch="${asset.arch ?? ''}" data-kind="${asset.kind}" data-label="${asset.label}" data-size="${formatSize(asset.size)}">
+  <div class="row-text">
+    <span class="row-title">${asset.label}</span>
+    <span class="row-sub">${asset.name}${asset.size ? html`<span class="dot" aria-hidden="true">·</span>${formatSize(asset.size)}` : ''}</span>
+  </div>
+  <a class="button" href="${safeUrl(asset.url)}" rel="noopener">${glyph('download')}<span>Download</span></a>
+</li>`;
+}
+
+export function appPage(site, app) {
+  const r = app.release;
+  const groups = groupByPlatform(r.assets).filter((g) => app.platforms[g.platform]);
+  const checksums = r.assets.find((a) => a.platform === 'checksums');
+  const platforms = appPlatforms(app);
+  const notes = renderMarkdown(r.notes, app.notesDropSections ? { dropSections: app.notesDropSections.map((s) => new RegExp(s, 'i')) } : {});
+  const releasesUrl = `https://github.com/${app.releases.repo}/releases`;
+  const installs = platforms.filter((p) => app.platforms[p].install?.length);
+
+  const body = html`
+<a class="back" href="/">${glyph('back')}<span>All apps</span></a>
+<section class="app-head">
+  <img class="app-icon app-icon-large" src="/assets/icons/${app.id}-256.png" alt="${app.name} icon" width="112" height="112">
+  <div class="app-head-text">
+    <h1>${app.name}</h1>
+    <p class="lead">${app.tagline}</p>
+    <p class="app-meta">Version ${r.version}<span class="dot" aria-hidden="true">·</span>Released ${formatDate(r.publishedAt)}</p>
+    ${platformChips(platforms)}
+    <div class="primary" data-primary>
+      <a class="button prominent" href="#download">${glyph('download')}<span>Download</span></a>
+    </div>
+  </div>
+</section>
+
+<section class="card prose">
+  ${app.description.map((p) => html`<p>${p}</p>`)}
+  <h2 class="section-title">Features</h2>
+  <ul class="features">${app.features.map((f) => html`<li>${glyph('check', 'glyph check')}<span>${f}</span></li>`)}</ul>
+</section>
+
+${app.screenshots?.length
+    ? html`<section class="shots" aria-label="Screenshots">${app.screenshots.map(
+        (s) => html`<figure class="shot"><img src="/assets/screens/${s.file}" alt="${s.alt}" loading="lazy"></figure>`,
+      )}</section>`
+    : ''}
+
+<section id="download" class="section">
+  <h2 class="section-title">Download</h2>
+  ${groups.map(
+    (g) => html`
+  <div class="group">
+    <div class="group-head"><h3>${g.label}</h3><span class="secondary">${app.platforms[g.platform].requirements}</span></div>
+    <ul class="card list">${g.assets.map(downloadRow)}</ul>
+  </div>`,
+  )}
+  <p class="secondary small links-line">
+    ${checksums ? html`<a href="${safeUrl(checksums.url)}" rel="noopener">${glyph('shield')}<span>SHA-256 checksums</span></a>` : ''}
+    <a href="${safeUrl(releasesUrl)}" rel="noopener">${glyph('external')}<span>All versions on GitHub</span></a>
+    ${(app.links ?? []).map((l) => html`<a href="${safeUrl(l.url)}" rel="noopener">${glyph('external')}<span>${l.label}</span></a>`)}
+  </p>
+</section>
+
+${installs.length
+    ? html`
+<section id="install" class="section">
+  <h2 class="section-title">Installing</h2>
+  <div class="card prose">
+  ${installs.map(
+    (p) => html`<h3>${PLATFORMS[p].label}</h3><ul>${app.platforms[p].install.map((line) => html`<li>${raw(renderInline(line))}</li>`)}</ul>`,
+  )}
+  </div>
+</section>`
+    : ''}
+
+${notes
+    ? html`
+<section id="whats-new" class="section">
+  <h2 class="section-title">What's new in ${r.version}</h2>
+  <div class="card prose notes">${raw(notes)}</div>
+</section>`
+    : ''}
+${jsonLd({
+    '@context': 'https://schema.org',
+    '@type': 'SoftwareApplication',
+    name: app.name,
+    description: app.tagline,
+    softwareVersion: r.version,
+    operatingSystem: platforms.map((p) => PLATFORMS[p].label).join(', '),
+    applicationCategory: app.category ?? 'UtilitiesApplication',
+    url: absolute(site, `/${app.id}/`),
+    image: absolute(site, `/assets/icons/${app.id}-512.png`),
+    downloadUrl: absolute(site, `/${app.id}/#download`),
+    author: { '@type': 'Person', name: site.owner },
+  })}
+`;
+  return layout(site, {
+    title: `${app.name}: ${app.tagline}`,
+    description: app.description[0],
+    path: `/${app.id}/`,
+    image: `/assets/icons/${app.id}-512.png`,
+    body: String(body),
+  });
+}
+
+// Install lines may use **bold** and `code`; render them with the same safe inline Markdown.
+function renderInline(line) {
+  return renderMarkdown(line).replace(/^<p>|<\/p>$/g, '');
+}
+
+export function notFoundPage(site) {
+  const body = html`
+<section class="empty-state">
+  ${glyph('grid', 'glyph empty-glyph')}
+  <h1>Page not found</h1>
+  <p class="secondary">The address may be old, or the app may have moved.</p>
+  <a class="button prominent" href="/">See all apps</a>
+</section>`;
+  return layout(site, { title: `Not found · ${site.title}`, description: site.tagline, path: '/404.html', image: '/og-image.png', body: String(body) });
+}
+
+export function sitemap(site, apps) {
+  const urls = ['/', ...apps.map((a) => `/${a.id}/`)];
+  return `<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+${urls.map((u) => `  <url><loc>${escape(absolute(site, u))}</loc></url>`).join('\n')}
+</urlset>
+`;
+}

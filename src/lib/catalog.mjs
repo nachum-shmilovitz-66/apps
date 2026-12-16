@@ -1,0 +1,68 @@
+// Loads catalog/<id>.json (one file per app) and site.json, and checks them before anything is rendered,
+// so a typo fails the build instead of publishing a broken page.
+
+import { readFile, readdir } from 'node:fs/promises';
+import path from 'node:path';
+import { PLATFORMS } from './assets.mjs';
+
+const ID = /^[a-z0-9][a-z0-9-]*$/;
+const FILE = /^[A-Za-z0-9][A-Za-z0-9._-]*\.(png|jpg|jpeg|webp|svg)$/;
+
+const isText = (v) => typeof v === 'string' && v.trim().length > 0;
+const isTextList = (v) => Array.isArray(v) && v.length > 0 && v.every(isText);
+
+export function validateApp(app, source = 'entry') {
+  const errors = [];
+  const need = (ok, msg) => ok || errors.push(`${source}: ${msg}`);
+
+  need(app && typeof app === 'object', 'must be a JSON object');
+  if (errors.length) throw new Error(errors.join('\n'));
+
+  need(isText(app.id) && ID.test(app.id), '"id" must be lowercase letters, digits and dashes');
+  need(isText(app.name), '"name" is required');
+  need(isText(app.tagline) && app.tagline.length <= 120, '"tagline" is required, at most 120 characters');
+  need(isTextList(app.description), '"description" must be a list of paragraphs');
+  need(isTextList(app.features), '"features" must be a list of lines');
+  need(isText(app.releases?.repo) && /^[A-Za-z0-9-]+\/[A-Za-z0-9._-]+$/.test(app.releases.repo), '"releases.repo" must be "owner/name"');
+  need(app.platforms && typeof app.platforms === 'object', '"platforms" is required');
+  for (const key of Object.keys(app.platforms ?? {})) {
+    need(Boolean(PLATFORMS[key]), `unknown platform "${key}" (known: ${Object.keys(PLATFORMS).join(', ')})`);
+    need(isText(app.platforms[key]?.requirements), `platforms.${key}.requirements is required`);
+    if (app.platforms[key]?.install !== undefined) need(isTextList(app.platforms[key].install), `platforms.${key}.install must be a list of lines`);
+  }
+  for (const [i, s] of (app.screenshots ?? []).entries()) {
+    need(isText(s?.file) && FILE.test(s.file), `screenshots[${i}].file must be a file name in assets/screens`);
+    need(isText(s?.alt), `screenshots[${i}].alt is required (describes the picture for screen readers)`);
+  }
+  for (const [i, l] of (app.links ?? []).entries()) {
+    need(isText(l?.label) && /^https:\/\//.test(l?.url ?? ''), `links[${i}] needs a label and an https url`);
+  }
+  if (app.macosArch !== undefined) need(['universal', 'arm64', 'x64'].includes(app.macosArch), '"macosArch" must be universal, arm64 or x64');
+  if (errors.length) throw new Error(errors.join('\n'));
+  return app;
+}
+
+export async function loadCatalog(dir) {
+  const files = (await readdir(dir)).filter((f) => f.endsWith('.json')).sort();
+  const apps = [];
+  for (const f of files) {
+    const app = validateApp(JSON.parse(await readFile(path.join(dir, f), 'utf8')), f);
+    if (`${app.id}.json` !== f) throw new Error(`${f}: file name must be "${app.id}.json"`);
+    if (!app.hidden) apps.push(app);
+  }
+  const ids = new Set();
+  for (const a of apps) {
+    if (ids.has(a.id)) throw new Error(`Two apps use the id "${a.id}"`);
+    ids.add(a.id);
+  }
+  return apps.sort((a, b) => (a.order ?? 100) - (b.order ?? 100) || a.name.localeCompare(b.name));
+}
+
+export async function loadSite(file) {
+  const site = JSON.parse(await readFile(file, 'utf8'));
+  for (const key of ['title', 'tagline', 'domain', 'owner']) {
+    if (!isText(site[key])) throw new Error(`site.json: "${key}" is required`);
+  }
+  if (!/^[a-z0-9.-]+$/.test(site.domain)) throw new Error('site.json: "domain" must be a bare host name');
+  return site;
+}

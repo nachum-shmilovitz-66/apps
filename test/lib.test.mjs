@@ -1,0 +1,192 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { escape, html, raw, safeUrl } from '../src/lib/html.mjs';
+import { classify, groupByPlatform, formatSize, archOf } from '../src/lib/assets.mjs';
+import { renderMarkdown } from '../src/lib/markdown.mjs';
+import { validateApp } from '../src/lib/catalog.mjs';
+import { normalizeRelease, fetchLatestRelease } from '../src/lib/releases.mjs';
+
+// ---------- html ----------
+test('escape covers the five HTML special characters', () => {
+  assert.equal(escape(`<a href="x" onclick='y'>&</a>`), '&lt;a href=&quot;x&quot; onclick=&#39;y&#39;&gt;&amp;&lt;/a&gt;');
+  assert.equal(escape(null), '');
+});
+
+test('html escapes values but not nested html or raw', () => {
+  const inner = html`<b>${'<i>'}</b>`;
+  assert.equal(String(html`<p>${inner}${'<script>'}${raw('<br>')}${['<x>', 1]}${false}${null}</p>`),
+    '<p><b>&lt;i&gt;</b>&lt;script&gt;<br>&lt;x&gt;1</p>');
+});
+
+test('safeUrl allows only https and site-relative links', () => {
+  assert.equal(safeUrl('https://github.com/a/b'), 'https://github.com/a/b');
+  assert.equal(safeUrl('/conduit/'), '/conduit/');
+  assert.equal(safeUrl('#download'), '#download');
+  for (const bad of ['javascript:alert(1)', 'JAVASCRIPT:x', 'data:text/html,x', 'http://x.com', '//evil.com/x', 'https://a b', '', null]) {
+    assert.equal(safeUrl(bad), '#', String(bad));
+  }
+});
+
+// ---------- assets ----------
+test('classify knows every file name the release scripts produce', () => {
+  const cases = {
+    'Conduit-0.1.3.pkg': ['macos', 'universal'],
+    'RDPilot-0.3.14-202612161442.pkg': ['macos', 'universal'],
+    'Conduit-0.1.3-Setup-x64.exe': ['windows', 'x64'],
+    'Strata-0.2.8-Setup-arm64.exe': ['windows', 'arm64'],
+    'Conduit-0.1.3-linux-amd64.deb': ['linux', 'x64'],
+    'Strata-0.2.8-linux-arm64.rpm': ['linux', 'arm64'],
+    'RDPilot-0.3.14-x64.AppImage': ['linux', 'x64'],
+    'Conduit-0.1.3-linux-arm64.tar.gz': ['linux', 'arm64'],
+    'sticker-search-0.4.0.apk': ['android', null],
+    'ClaudeCode.VisualStudio-vs2022-2026.vsix': ['visualstudio', null],
+    SHA256SUMS: ['checksums', null],
+    'notes.txt': ['other', null],
+  };
+  for (const [name, [platform, arch]] of Object.entries(cases)) {
+    const c = classify(name);
+    assert.equal(c.platform, platform, name);
+    assert.equal(c.arch, arch, name);
+  }
+});
+
+test('a .pkg takes the app macosArch when its name has none', () => {
+  assert.equal(classify('Inkpad++-1.1.10.pkg', { macosArch: 'arm64' }).arch, 'arm64');
+  assert.match(classify('Inkpad++-1.1.10.pkg', { macosArch: 'arm64' }).label, /Apple silicon/);
+});
+
+test('archOf does not match arch words inside other words', () => {
+  assert.equal(archOf('myx64tool.exe'), null);
+  assert.equal(archOf('tool_aarch64.AppImage'), 'arm64');
+});
+
+test('Visual Studio labels and newest first', () => {
+  const groups = groupByPlatform(
+    ['x-vs2017.vsix', 'x-vs2022-2026.vsix', 'x-vs2019.vsix'].map((name) => ({ name, ...classify(name) })),
+  );
+  assert.deepEqual(groups[0].assets.map((a) => a.label), ['Visual Studio 2022–2026', 'Visual Studio 2019', 'Visual Studio 2017']);
+});
+
+test('groupByPlatform orders platforms, x64 before ARM, drops checksums and unknown files', () => {
+  const names = ['A-linux-arm64.deb', 'A-linux-x64.deb', 'A-Setup-arm64.exe', 'A.pkg', 'A-Setup-x64.exe', 'SHA256SUMS', 'readme.txt'];
+  const groups = groupByPlatform(names.map((name) => ({ name, ...classify(name) })));
+  assert.deepEqual(groups.map((g) => g.platform), ['macos', 'windows', 'linux']);
+  assert.deepEqual(groups[1].assets.map((a) => a.arch), ['x64', 'arm64']);
+  assert.deepEqual(groups[2].assets.map((a) => a.arch), ['x64', 'arm64']);
+});
+
+test('formatSize', () => {
+  assert.equal(formatSize(0), '');
+  assert.equal(formatSize(512), '512 B');
+  assert.equal(formatSize(1_400_000), '1.4 MB');
+  assert.equal(formatSize(123_456_789), '123 MB');
+});
+
+// ---------- markdown ----------
+test('markdown renders the subset release notes use', () => {
+  const out = renderMarkdown('## Fixes\n\n- **Bold** and `code`\n  continued\n- [link](https://x.com/a)\n\n1. one\n2. two\n\nPlain *italic* text https://github.com/a.');
+  assert.match(out, /<h3>Fixes<\/h3>/);
+  assert.match(out, /<li><strong>Bold<\/strong> and <code>code<\/code> continued<\/li>/);
+  assert.match(out, /<a href="https:\/\/x.com\/a" rel="noopener">link<\/a>/);
+  assert.match(out, /<ol><li>one<\/li><li>two<\/li><\/ol>/);
+  assert.match(out, /<em>italic<\/em>/);
+  assert.match(out, /<a href="https:\/\/github.com\/a" rel="noopener">https:\/\/github.com\/a<\/a>\./);
+});
+
+test('markdown drops the Downloads section and the What\'s new heading', () => {
+  const out = renderMarkdown("## What's new\n\n- A\n\n## Downloads\n| System | File |\n|---|---|\n| mac | x.pkg |\n\n### Sub\nstill dropped\n\n## Notes\nkept");
+  assert.doesNotMatch(out, /What/);
+  assert.match(out, /<li>A<\/li>/);
+  assert.doesNotMatch(out, /x\.pkg|still dropped/);
+  assert.match(out, /<h3>Notes<\/h3>\n<p>kept<\/p>/);
+});
+
+test('markdown renders tables and code blocks', () => {
+  const out = renderMarkdown('| A | B |\n|---|---|\n| 1 | `2` |\n\n```\n<raw> & stuff\n```');
+  assert.match(out, /<th>A<\/th><th>B<\/th>/);
+  assert.match(out, /<td>1<\/td><td><code>2<\/code><\/td>/);
+  assert.match(out, /<pre><code>&lt;raw&gt; &amp; stuff<\/code><\/pre>/);
+});
+
+test('markdown cannot inject HTML or scripts', () => {
+  const evil = [
+    '<script>alert(1)</script>',
+    '<img src=x onerror=alert(1)>',
+    '[click](javascript:alert(1))',
+    '[x](data:text/html,<script>)',
+    '**<b onmouseover=1>**',
+    '`</code><script>`',
+    '| <script> |\n|---|\n| <img> |',
+    '## <svg onload=1>',
+    'https://x.com/"onmouseover="alert(1)',
+  ].join('\n\n');
+  const out = renderMarkdown(evil);
+  assert.doesNotMatch(out, /<(script|img|svg|b )/i);
+  assert.doesNotMatch(out, /href="(javascript|data):/i);
+  assert.doesNotMatch(out, /"onmouseover=/);
+});
+
+// ---------- catalog ----------
+const goodApp = () => ({
+  id: 'demo',
+  name: 'Demo',
+  tagline: 'A demo.',
+  description: ['One.'],
+  features: ['Two.'],
+  releases: { repo: 'owner/demo-releases' },
+  platforms: { macos: { requirements: 'macOS 12+', install: ['Open it.'] } },
+});
+
+test('validateApp accepts a good entry', () => {
+  assert.equal(validateApp(goodApp()).id, 'demo');
+});
+
+test('validateApp reports every problem at once', () => {
+  const app = goodApp();
+  app.id = 'Bad Id';
+  app.releases.repo = 'not a repo';
+  app.platforms.ios = { requirements: 'x' };
+  app.screenshots = [{ file: '../etc/passwd' }];
+  app.links = [{ label: 'x', url: 'javascript:alert(1)' }];
+  const err = assert.throws(() => validateApp(app, 'demo.json'), (e) => {
+    for (const bit of ['"id"', 'releases.repo', 'unknown platform "ios"', 'screenshots[0].file', 'screenshots[0].alt', 'links[0]']) {
+      assert.match(e.message, new RegExp(bit.replace(/[[\]]/g, '\\$&')));
+    }
+    return true;
+  });
+});
+
+// ---------- releases ----------
+const ghRelease = {
+  tag_name: 'v1.2.3',
+  name: 'Demo 1.2.3',
+  published_at: '2026-12-16T12:00:00Z',
+  body: 'notes',
+  html_url: 'https://github.com/owner/demo-releases/releases/tag/v1.2.3',
+  assets: [
+    { name: 'Demo-1.2.3.pkg', size: 10, browser_download_url: 'https://github.com/owner/demo-releases/releases/download/v1.2.3/Demo-1.2.3.pkg' },
+    { name: 'evil.pkg', size: 1, browser_download_url: 'https://evil.example/evil.pkg' },
+  ],
+};
+
+test('normalizeRelease strips v, keeps only GitHub download links', () => {
+  const r = normalizeRelease(ghRelease);
+  assert.equal(r.version, '1.2.3');
+  assert.equal(r.assets.length, 1);
+  assert.equal(r.assets[0].platform, 'macos');
+});
+
+test('fetchLatestRelease sends the token and reports HTTP errors', async () => {
+  let seen;
+  const ok = async (url, init) => {
+    seen = { url, init };
+    return { ok: true, json: async () => ghRelease };
+  };
+  const r = await fetchLatestRelease('owner/demo-releases', { token: 't0k', fetchImpl: ok });
+  assert.equal(seen.url, 'https://api.github.com/repos/owner/demo-releases/releases/latest');
+  assert.equal(seen.init.headers.Authorization, 'Bearer t0k');
+  assert.equal(r.tag, 'v1.2.3');
+
+  await assert.rejects(fetchLatestRelease('owner/x', { fetchImpl: async () => ({ ok: false, status: 404 }) }), /404/);
+  await assert.rejects(fetchLatestRelease('../../evil', { fetchImpl: ok }), /Not a GitHub repo/);
+});

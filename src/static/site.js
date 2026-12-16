@@ -1,0 +1,113 @@
+// Progressive enhancement only: every page works without this script.
+// 1. App page: picks the download for the visitor's system and shows it as the big button.
+// 2. Home page: platform filter.
+(function () {
+  'use strict';
+
+  var LABELS = { macos: 'macOS', windows: 'Windows', linux: 'Linux', android: 'Android', visualstudio: 'Visual Studio' };
+
+  function detect() {
+    var ua = navigator.userAgent || '';
+    var data = navigator.userAgentData;
+    var platform = (data && data.platform) || navigator.platform || '';
+    var os = null;
+    if (/android/i.test(ua)) os = 'android';
+    else if (/iphone|ipad|ipod/i.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1)) os = 'ios';
+    else if (/mac/i.test(platform) || /Macintosh/.test(ua)) os = 'macos';
+    else if (/win/i.test(platform) || /Windows/.test(ua)) os = 'windows';
+    else if (/linux|x11/i.test(platform) || /Linux|X11/.test(ua)) os = 'linux';
+    var arch = /arm64|aarch64|armv8/i.test(ua) ? 'arm64' : 'x64';
+    return { os: os, arch: arch };
+  }
+
+  // Lower is better.
+  var KIND_RANK = { pkg: 0, dmg: 1, exe: 0, msi: 1, deb: 0, appimage: 1, rpm: 2, tar: 3, apk: 0, vsix: 0 };
+
+  function pick(rows, sys) {
+    var want = sys.os;
+    var candidates = rows.filter(function (r) { return r.dataset.platform === want; });
+    // A Visual Studio extension is what a Windows visitor wants when the app has no Windows installer.
+    if (!candidates.length && want === 'windows') {
+      candidates = rows.filter(function (r) { return r.dataset.platform === 'visualstudio'; });
+    }
+    if (!candidates.length) return null;
+    function score(r) {
+      var a = r.dataset.arch;
+      var archScore = !a || a === 'universal' || a === sys.arch ? 0 : 10;
+      return archScore + (KIND_RANK[r.dataset.kind] || 5);
+    }
+    // Stable: keeps page order (newest Visual Studio first) among equal scores.
+    return candidates.slice().sort(function (x, y) { return score(x) - score(y); })[0];
+  }
+
+  function setupPrimary(sys) {
+    var box = document.querySelector('[data-primary]');
+    if (!box) return;
+    var rows = Array.prototype.slice.call(document.querySelectorAll('#download .row'));
+    var best = pick(rows, sys);
+    var platforms = [];
+    rows.forEach(function (r) {
+      var p = LABELS[r.dataset.platform];
+      if (p && platforms.indexOf(p) < 0) platforms.push(p);
+    });
+    var link = box.querySelector('a');
+    var note = document.createElement('span');
+    note.className = 'primary-note';
+    if (best) {
+      var a = best.querySelector('a');
+      link.href = a.href;
+      link.querySelector('span').textContent = 'Download for ' + LABELS[best.dataset.platform];
+      note.textContent = best.dataset.label + (best.dataset.size ? ' · ' + best.dataset.size : '');
+      best.classList.add('recommended');
+      box.appendChild(note);
+      var other = document.createElement('a');
+      other.href = '#download';
+      other.className = 'primary-note';
+      other.textContent = 'Other systems';
+      box.appendChild(other);
+    } else {
+      link.querySelector('span').textContent = 'See downloads';
+      note.textContent = 'Available for ' + platforms.join(', ');
+      box.appendChild(note);
+    }
+  }
+
+  function setupFilters() {
+    var bar = document.querySelector('[data-filters]');
+    if (!bar) return;
+    var buttons = Array.prototype.slice.call(bar.querySelectorAll('button'));
+    var cards = Array.prototype.slice.call(document.querySelectorAll('.app-card'));
+    var empty = document.querySelector('[data-empty]');
+    function apply(filter) {
+      var shown = 0;
+      cards.forEach(function (c) {
+        var ok = filter === 'all' || (' ' + c.dataset.platforms + ' ').indexOf(' ' + filter + ' ') >= 0;
+        c.hidden = !ok;
+        if (ok) shown++;
+      });
+      buttons.forEach(function (b) { b.setAttribute('aria-pressed', String(b.dataset.filter === filter)); });
+      if (empty) empty.hidden = shown > 0;
+    }
+    buttons.forEach(function (b) {
+      b.addEventListener('click', function () { apply(b.dataset.filter); });
+    });
+    bar.hidden = false;
+  }
+
+  function start() {
+    var sys = detect();
+    var data = navigator.userAgentData;
+    if (sys.os === 'windows' && data && data.getHighEntropyValues) {
+      data.getHighEntropyValues(['architecture']).then(function (v) {
+        if (v.architecture === 'arm') sys.arch = 'arm64';
+        setupPrimary(sys);
+      }, function () { setupPrimary(sys); });
+    } else {
+      setupPrimary(sys);
+    }
+    setupFilters();
+  }
+
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start);
+  else start();
+})();

@@ -1,0 +1,81 @@
+#!/usr/bin/env node
+// Builds the static site into dist/: reads site.json and catalog/*.json, fetches each app's latest GitHub release,
+// renders every page, copies the assets. Fails (and so deploys nothing) if any app's release can't be read or is
+// missing installers for a platform its entry promises.
+//
+//   node src/build.mjs                 # GITHUB_TOKEN is used when set (CI); unauthenticated works for a local run
+//   node src/build.mjs --out /tmp/x    # another output folder
+
+import { mkdir, rm, writeFile, cp, access } from 'node:fs/promises';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { loadCatalog, loadSite } from './lib/catalog.mjs';
+import { fetchLatestRelease } from './lib/releases.mjs';
+import { homePage, appPage, notFoundPage, sitemap } from './lib/render.mjs';
+
+const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+
+export function checkRelease(app) {
+  const problems = [];
+  for (const platform of Object.keys(app.platforms)) {
+    if (!app.release.assets.some((a) => a.platform === platform)) {
+      problems.push(`${app.id}: release ${app.release.tag} of ${app.releases.repo} has no ${platform} download`);
+    }
+  }
+  return problems;
+}
+
+export async function build({ out = path.join(root, 'dist'), token = process.env.GITHUB_TOKEN, fetchImpl } = {}) {
+  const site = await loadSite(path.join(root, 'site.json'));
+  site.buildId = (process.env.GITHUB_SHA ?? Date.now().toString(36)).slice(0, 10);
+  const apps = await loadCatalog(path.join(root, 'catalog'));
+
+  for (const app of apps) {
+    for (const size of [256, 512]) {
+      const icon = path.join(root, 'assets', 'icons', `${app.id}-${size}.png`);
+      await access(icon).catch(() => {
+        throw new Error(`${app.id}: missing ${path.relative(root, icon)}`);
+      });
+    }
+  }
+
+  const releases = await Promise.all(
+    apps.map((app) => fetchLatestRelease(app.releases.repo, { token, fetchImpl, macosArch: app.macosArch })),
+  );
+  apps.forEach((app, i) => (app.release = releases[i]));
+  const problems = apps.flatMap(checkRelease);
+  if (problems.length) throw new Error(problems.join('\n'));
+
+  await rm(out, { recursive: true, force: true });
+  await mkdir(path.join(out, 'assets'), { recursive: true });
+  await cp(path.join(root, 'public'), out, { recursive: true });
+  await cp(path.join(root, 'assets'), path.join(out, 'assets'), { recursive: true });
+  await cp(path.join(root, 'src', 'static'), path.join(out, 'assets'), { recursive: true });
+
+  await writeFile(path.join(out, 'index.html'), homePage(site, apps));
+  await writeFile(path.join(out, '404.html'), notFoundPage(site));
+  for (const app of apps) {
+    await mkdir(path.join(out, app.id), { recursive: true });
+    await writeFile(path.join(out, app.id, 'index.html'), appPage(site, app));
+  }
+  await writeFile(path.join(out, 'sitemap.xml'), sitemap(site, apps));
+  await writeFile(path.join(out, 'robots.txt'), `User-agent: *\nAllow: /\nSitemap: https://${site.domain}/sitemap.xml\n`);
+  await writeFile(path.join(out, 'CNAME'), `${site.domain}\n`);
+  await writeFile(path.join(out, '.nojekyll'), '');
+
+  return { site, apps };
+}
+
+if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+  const outFlag = process.argv.indexOf('--out');
+  const out = outFlag > 0 ? path.resolve(process.argv[outFlag + 1]) : undefined;
+  build({ out })
+    .then(({ apps }) => {
+      for (const a of apps) console.log(`${a.name.padEnd(22)} ${a.release.version.padEnd(10)} ${a.release.assets.length} files`);
+      console.log(`Built ${apps.length} apps into ${out ?? 'dist/'}`);
+    })
+    .catch((err) => {
+      console.error(`Build failed:\n${err.message}`);
+      process.exit(1);
+    });
+}

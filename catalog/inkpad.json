@@ -1,0 +1,31 @@
+{
+  "id": "inkpad",
+  "name": "Inkpad++",
+  "order": 50,
+  "category": "DeveloperApplication",
+  "macosArch": "arm64",
+  "tagline": "A native macOS text and code editor, ported from Notepad++.",
+  "description": [
+    "Inkpad++ is a native Mac text and code editor built on Scintilla, the editing engine Notepad++ uses. It reads Notepad++'s languages, themes and settings files unchanged.",
+    "Inkpad++ is an independent port and is not affiliated with Notepad++ or its author. It is free software under the GPLv3."
+  ],
+  "features": [
+    "93 languages with syntax colouring and folding; 22 themes and a Style Configurator",
+    "Find, Replace and Mark with regular expressions, plus Find in Files",
+    "Macros and a Shortcut Mapper",
+    "Function List, Document Map, Folder as Workspace and split view",
+    "Column editing, line operations, and encoding and line-ending conversion",
+    "Save as Administrator with Touch ID, and an inkpad command-line tool"
+  ],
+  "releases": { "repo": "nachum-shmilovitz-66/inkpad-plus-plus" },
+  "notesDropSections": ["^downloads?$"],
+  "links": [{ "label": "Source code", "url": "https://github.com/nachum-shmilovitz-66/inkpad-plus-plus" }],
+  "platforms": {
+    "macos": {
+      "requirements": "macOS 13 or later, Apple silicon",
+      "install": [
+        "Open the **.pkg**. It is signed but not yet notarized, so macOS may say it can't check it: Control-click the file and choose **Open**, or allow it in System Settings ▸ Privacy & Security ▸ **Open Anyway**."
+      ]
+    }
+  }
+}

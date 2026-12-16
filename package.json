@@ -1,0 +1,14 @@
+{
+  "name": "apps-site",
+  "version": "1.0.0",
+  "private": true,
+  "description": "apps.shmilovitz.com: download pages for every app by Shmilovitz",
+  "type": "module",
+  "engines": { "node": ">=20" },
+  "scripts": {
+    "build": "node src/build.mjs",
+    "test": "node --test test/",
+    "serve": "node scripts/serve.mjs",
+    "dev": "node src/build.mjs && node scripts/serve.mjs"
+  }
+}

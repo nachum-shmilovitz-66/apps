@@ -1,0 +1,50 @@
+# Apps by Shmilovitz (apps.shmilovitz.com)
+
+Static download site for all of the user's apps. Plain Node (20+, no npm dependencies) generates HTML from
+`catalog/*.json` plus each app's latest GitHub release, and GitHub Actions deploys it to GitHub Pages.
+Current version: **1.0.0** (in `package.json`). First web app of the user; its lessons are in
+`~/claude/wisdom/web-app-handover.md`.
+
+## Rules
+- **Every feature, fix and step gets a GitHub issue** in `nachum-shmilovitz-66/apps`, closed by its commit.
+- **Design: RDPilot's** (warm grays, system blue, stroked 24px icons, 8px cards), as CSS tokens in
+  `src/static/style.css`. Never a hex color outside the token blocks at its top. Light and dark both.
+- **Public repo, public site.** Nothing from work may appear here: no employer names, internal hosts, Jira IDs,
+  real customer data, screenshots of work systems. Check every screenshot before adding it.
+- **All text from catalog entries and release notes is escaped** (`src/lib/html.mjs`, `src/lib/markdown.mjs`).
+  Never build HTML by string concatenation outside those, and never add a `raw()` around outside text.
+- Links: https only (`safeUrl`). Downloads only from `https://github.com/<owner>/<repo>/releases/download/`.
+- No inline scripts or styles: the page CSP (`render.mjs`) is `script-src 'self'; style-src 'self'`.
+- No analytics, cookies or third-party requests (so no consent banner is needed).
+- The site must work with JavaScript off; `site.js` only enhances (picks the download for the visitor's system,
+  home filter).
+- Version: patch for fixes, minor for features, as in `~/.claude/CLAUDE.md`. Tag `vX.Y.Z` on release.
+
+## Commands
+- `npm test` — unit tests (node:test). Coverage: `node --test --experimental-test-coverage test/`.
+- `GITHUB_TOKEN=$(gh auth token) npm run dev` — build and preview at http://127.0.0.1:4321.
+- `gh workflow run deploy.yml -R nachum-shmilovitz-66/apps` — redeploy now (pulls the newest releases).
+- Icons: `sips -s format png -Z 512 <src> --out assets/icons/<id>-512.png` (and `-Z 256` for `-256.png`).
+  SVG to PNG on macOS without extra tools: `qlmanage -t -s 512 -o <dir> file.svg`.
+
+## Layout
+- `site.json` — title, tagline, domain, owner, footer links.
+- `catalog/<id>.json` — one app each; validated by `src/lib/catalog.mjs` (the build fails on mistakes).
+- `src/build.mjs` — the build; `src/lib/` — assets (file name → platform/arch), releases (GitHub API),
+  markdown (safe subset), render (templates), html (escaping).
+- `src/static/` — `style.css`, `site.js` (copied to `/assets/`). `public/` — copied to the site root.
+- `assets/icons/`, `assets/screens/` — committed images. `design/` — source SVGs.
+
+## Gotchas found so far
+- RDPilot's and Inkpad++'s `.pkg` names carry no architecture, but both are Apple silicon only: their entries set
+  `"macosArch": "arm64"`. RDPilot's own release notes wrongly say "Apple silicon and Intel" (fix in RDPilot's
+  `scripts/release.sh`).
+- Inkpad++'s .pkg is signed but not notarized; its install note says how to open it anyway.
+- GitHub Pages ignores a `CNAME` file in an Actions-deployed artifact: the custom domain is set in the repo's
+  Pages settings (`gh api -X PUT repos/nachum-shmilovitz-66/apps/pages -f cname=apps.shmilovitz.com`).
+  `dist/CNAME` is written anyway, harmlessly.
+- GitHub Pages can't send HTTP headers; the CSP is a `<meta>` tag, which can't express `frame-ancestors`.
+
+## Repos
+- Source + site: https://github.com/nachum-shmilovitz-66/apps (public: GitHub Pages on a free plan needs it).
+- App release repos: see `releases.repo` in each `catalog/*.json`.

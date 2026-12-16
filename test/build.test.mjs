@@ -1,0 +1,92 @@
+// End-to-end: builds the real catalog with a fake GitHub, then checks the pages it wrote.
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { mkdtemp, readFile, readdir, rm } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import path from 'node:path';
+import { build, checkRelease } from '../src/build.mjs';
+import { appPage } from '../src/lib/render.mjs';
+import { normalizeRelease } from '../src/lib/releases.mjs';
+
+// Gives every repo a release with one file per platform the catalog may ask for, plus hostile notes.
+function fakeGitHub(extra = {}) {
+  return async (url) => {
+    const repo = url.match(/repos\/([^/]+\/[^/]+)\//)[1];
+    const files = ['App-1.0.0.pkg', 'App-1.0.0-Setup-x64.exe', 'App-1.0.0-Setup-arm64.exe', 'App-1.0.0-linux-x64.deb',
+      'App-1.0.0.apk', 'App-vs2022-2026.vsix', 'SHA256SUMS'];
+    return {
+      ok: true,
+      json: async () => ({
+        tag_name: 'v1.0.0',
+        name: 'App 1.0.0',
+        published_at: '2026-12-16T00:00:00Z',
+        html_url: `https://github.com/${repo}/releases/tag/v1.0.0`,
+        body: '## What\'s new\n- Fixed <script>alert(1)</script>\n- [x](javascript:alert(1))',
+        assets: files.map((name) => ({ name, size: 1000, browser_download_url: `https://github.com/${repo}/releases/download/v1.0.0/${name}` })),
+        ...extra,
+      }),
+    };
+  };
+}
+
+test('build writes every page, CNAME, sitemap and assets', async (t) => {
+  const out = await mkdtemp(path.join(tmpdir(), 'apps-site-'));
+  t.after(() => rm(out, { recursive: true, force: true }));
+  const { site, apps } = await build({ out, token: '', fetchImpl: fakeGitHub() });
+
+  assert.ok(apps.length >= 1);
+  const top = await readdir(out);
+  for (const f of ['index.html', '404.html', 'sitemap.xml', 'robots.txt', 'CNAME', '.nojekyll', 'favicon.svg', 'assets']) {
+    assert.ok(top.includes(f), f);
+  }
+  assert.equal((await readFile(path.join(out, 'CNAME'), 'utf8')).trim(), site.domain);
+  const home = await readFile(path.join(out, 'index.html'), 'utf8');
+  for (const app of apps) {
+    assert.ok(home.includes(`href="/${app.id}/"`), `home links ${app.id}`);
+    const page = await readFile(path.join(out, app.id, 'index.html'), 'utf8');
+    assert.match(page, /Content-Security-Policy/);
+    assert.ok(page.includes(`<link rel="canonical" href="https://${site.domain}/${app.id}/">`));
+    assert.ok(page.includes(`og:image" content="https://${site.domain}/assets/icons/${app.id}-512.png"`));
+    // Release notes were hostile; nothing executable may come through.
+    assert.doesNotMatch(page, /<script>alert|javascript:/);
+    // Only platforms the entry promises are listed.
+    for (const platform of ['macos', 'windows', 'linux', 'android', 'visualstudio']) {
+      const listed = page.includes(`data-platform="${platform}"`);
+      assert.equal(listed, Boolean(app.platforms[platform]), `${app.id} ${platform}`);
+    }
+  }
+  const sitemap = await readFile(path.join(out, 'sitemap.xml'), 'utf8');
+  assert.equal((sitemap.match(/<loc>/g) ?? []).length, apps.length + 1);
+});
+
+test('build fails when GitHub fails, so a broken site is never deployed', async () => {
+  await assert.rejects(
+    build({ out: path.join(tmpdir(), 'apps-site-never'), fetchImpl: async () => ({ ok: false, status: 502 }) }),
+    /502/,
+  );
+});
+
+test('checkRelease flags a platform with no download', () => {
+  const app = { id: 'x', releases: { repo: 'o/x' }, platforms: { macos: {}, windows: {} }, release: normalizeRelease({ tag_name: 'v1', assets: [
+    { name: 'X.pkg', browser_download_url: 'https://github.com/o/x/releases/download/v1/X.pkg' },
+  ] }) };
+  assert.deepEqual(checkRelease(app), ['x: release v1 of o/x has no windows download']);
+});
+
+test('app page escapes catalog text', () => {
+  const site = { title: 'T', tagline: 't', domain: 'example.com', owner: 'O', buildId: '1' };
+  const app = {
+    id: 'x',
+    name: '<img src=x onerror=alert(1)>',
+    tagline: '"><script>alert(1)</script>',
+    description: ['<b>d</b>'],
+    features: ['<i>f</i>'],
+    releases: { repo: 'o/x' },
+    platforms: { macos: { requirements: '<r>', install: ['<script>x</script> `code`'] } },
+    links: [{ label: 'l', url: 'javascript:alert(1)' }],
+    release: normalizeRelease({ tag_name: 'v1', body: '', assets: [] }),
+  };
+  const page = appPage(site, app);
+  assert.doesNotMatch(page, /<img src=x|<script>alert|<script>x|<b>d|<i>f|<r>|href="javascript/);
+  assert.match(page, /<code>code<\/code>/);
+});

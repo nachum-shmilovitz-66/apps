@@ -1,0 +1,29 @@
+{
+  "id": "vitals",
+  "name": "Vitals",
+  "order": 40,
+  "category": "UtilitiesApplication",
+  "tagline": "Keeps an eye on your Mac's health and helps you fix what slows it down.",
+  "description": [
+    "Vitals watches your Mac's CPU, memory, battery, network and disk, and tells you when something needs attention.",
+    "It offers one-click fixes and a safe disk clean-up. It never acts on its own, and never sends what it measures anywhere."
+  ],
+  "features": [
+    "The apps using the most CPU and memory, live and over time; quit them or lower their priority",
+    "Battery and energy: which apps drain it, what keeps the Mac awake, battery health",
+    "Network speed, connection details and the apps using the network",
+    "Disk clean-up of caches, logs, installers, Xcode data and more, with the risk of each explained",
+    "Findings with one-click fixes, and a menu bar icon",
+    "Health check report (battery, SSD health, cooling) as HTML or Markdown"
+  ],
+  "releases": { "repo": "nachum-shmilovitz-66/vitals-releases" },
+  "platforms": {
+    "macos": {
+      "requirements": "macOS 12 or later, Apple silicon and Intel",
+      "install": [
+        "Open the **.pkg** and follow the installer. It is signed and notarized by Apple.",
+        "Full Disk Access is optional; Vitals tells you what it adds."
+      ]
+    }
+  }
+}

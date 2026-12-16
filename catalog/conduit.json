@@ -1,0 +1,37 @@
+{
+  "id": "conduit",
+  "name": "Conduit",
+  "order": 10,
+  "category": "DeveloperApplication",
+  "tagline": "An API client for REST, SOAP and WCF services, in one app.",
+  "description": [
+    "Conduit sends REST requests, builds SOAP calls straight from a WSDL, and calls WCF services directly, all from one window.",
+    "A conduit command line runs the same requests and collections from scripts or a CI pipeline."
+  ],
+  "features": [
+    "REST requests with headers, bodies, sign-in, collections, environments and {{variables}}, plus history and tests",
+    "Import and export Postman v2.1 collections; paste a curl command, or copy any request as curl",
+    "Load a WSDL and get ready SOAP 1.1/1.2 envelopes for each operation, with XPath checks",
+    "Call WCF .svc services over basicHttp, wsHttp or netTcp bindings",
+    "Secret variables kept in the Keychain or Windows' protected storage; the workspace is encrypted",
+    "conduit command line with JUnit and JSON reports for CI"
+  ],
+  "releases": { "repo": "nachum-shmilovitz-66/conduit-releases" },
+  "platforms": {
+    "macos": {
+      "requirements": "macOS 12 or later, Apple silicon and Intel",
+      "install": ["Open the **.pkg** and follow the installer. It is signed and notarized by Apple."]
+    },
+    "windows": {
+      "requirements": "Windows 10 or 11, x64 or ARM",
+      "install": [
+        "Run the setup for your processor (**x64** for most PCs, **ARM64** for Surface Pro X, Snapdragon and similar).",
+        "If Windows SmartScreen says it protected your PC, choose **More info** ▸ **Run anyway**: the setup isn't code-signed yet."
+      ]
+    },
+    "linux": {
+      "requirements": "x64 or ARM64; .deb for Ubuntu and Debian, .tar.gz for any distribution",
+      "install": ["Ubuntu or Debian: `sudo apt install ./Conduit-<version>-linux-amd64.deb` (use the arm64 file on ARM)."]
+    }
+  }
+}

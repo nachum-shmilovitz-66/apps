@@ -1,0 +1,49 @@
+{
+  "id": "rdpilot",
+  "name": "RDPilot",
+  "order": 30,
+  "category": "UtilitiesApplication",
+  "macosArch": "arm64",
+  "tagline": "A small, fast connection manager for Remote Desktop (RDP).",
+  "description": [
+    "RDPilot keeps all your Remote Desktop connections in one place and opens them with speed tuning for slow sites.",
+    "It imports from, and stays in sync with, Microsoft Remote Desktop and Remote Desktop Manager. On the Mac, sessions can open as tabs in one window."
+  ],
+  "features": [
+    "Import and sync from Microsoft Remote Desktop, Remote Desktop Manager and .rdp files",
+    "Speed profiles from Fast to Very slow site, and a speed test that suggests one",
+    "Sessions as tabs, with sharp Retina text, clipboard, file copy and shared folders",
+    "Saved credentials, with passwords in the Keychain",
+    "Favorites and nested groups; connect a whole group at once",
+    "Connection history, and automatic update checks"
+  ],
+  "screenshots": [
+    { "file": "rdpilot-light.png", "alt": "RDPilot in light mode: connections grouped in the sidebar, one selected, its settings on the right" },
+    { "file": "rdpilot-dark.png", "alt": "RDPilot in dark mode, same window" }
+  ],
+  "releases": { "repo": "nachum-shmilovitz-66/rdpilot-releases" },
+  "platforms": {
+    "macos": {
+      "requirements": "macOS 14 or later, Apple silicon",
+      "install": [
+        "Open the **.pkg** and follow the installer. It is signed and notarized by Apple.",
+        "For sessions in tabs, install FreeRDP 3: `brew install freerdp`. Without it, sessions open in FreeRDP's own windows.",
+        "Importing from Microsoft Remote Desktop needs Full Disk Access (System Settings ▸ Privacy & Security)."
+      ]
+    },
+    "windows": {
+      "requirements": "Windows 10 or 11, x64 or ARM; uses the built-in Remote Desktop client",
+      "install": [
+        "Run the setup for your processor. It installs for your user only and needs no administrator rights.",
+        "If Windows SmartScreen says it protected your PC, choose **More info** ▸ **Run anyway**: the setup isn't code-signed yet."
+      ]
+    },
+    "linux": {
+      "requirements": "x64 or ARM64; .deb for Ubuntu 24.04+ and Debian 13, AppImage for others",
+      "install": [
+        "Ubuntu or Debian: `sudo apt install ./RDPilot-<version>-x64.deb` brings FreeRDP 3 with it.",
+        "AppImage: install FreeRDP 3 and `secret-tool` first (for example `sudo dnf install freerdp`), then `chmod +x` the file and run it."
+      ]
+    }
+  }
+}

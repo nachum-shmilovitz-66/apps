@@ -1,0 +1,34 @@
+{
+  "id": "claude-code-vs",
+  "name": "Claude Code for Visual Studio",
+  "order": 70,
+  "category": "DeveloperApplication",
+  "tagline": "The Claude Code coding agent as a native Visual Studio tool window.",
+  "description": [
+    "This extension brings the Claude Code agent into Visual Studio as a docked chat panel that reads and edits your solution. It drives your own installed claude command line, so it uses your login, CLAUDE.md, MCP servers and settings.",
+    "It is an unofficial community project, not made by or affiliated with Anthropic."
+  ],
+  "features": [
+    "Native chat tool window; edits shown inline and in Visual Studio's diff view",
+    "Debug-aware: reads the paused call stack, locals and exceptions to find the cause",
+    "Model and reasoning-effort picker, and permission modes (ask, auto-edit, plan, full auto)",
+    "Slash-command palette, including your own commands",
+    "Context-window and plan-usage views",
+    "Follows the Visual Studio theme; attach files, images and links"
+  ],
+  "screenshots": [
+    { "file": "claude-code-vs-diff.png", "alt": "The Claude Code tool window in Visual Studio showing an edit as an inline diff" },
+    { "file": "claude-code-vs-debug.png", "alt": "The tool window offering to explain a paused breakpoint and an exception" }
+  ],
+  "releases": { "repo": "nachum-shmilovitz-66/claude-code-visualstudio" },
+  "links": [{ "label": "Source code", "url": "https://github.com/nachum-shmilovitz-66/claude-code-visualstudio" }],
+  "platforms": {
+    "visualstudio": {
+      "requirements": "Visual Studio 2017 (15.7+), 2019, 2022 or 2026 on Windows; Community, Professional or Enterprise",
+      "install": [
+        "First install Node.js and the Claude Code command line: `npm install -g @anthropic-ai/claude-code`, then run `claude` once to sign in. A paid Claude plan or API credits are needed.",
+        "Download the file for your Visual Studio version and double-click it. The installer says the publisher isn't verified (the extension isn't signed): choose **Install**."
+      ]
+    }
+  }
+}
