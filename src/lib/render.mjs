@@ -156,7 +156,7 @@ export function appPage(site, app) {
   const groups = groupByPlatform(r.assets).filter((g) => app.platforms[g.platform]);
   const checksums = r.assets.find((a) => a.platform === 'checksums');
   const platforms = appPlatforms(app);
-  const notes = renderMarkdown(r.notes, app.notesDropSections ? { dropSections: app.notesDropSections.map((s) => new RegExp(s, 'i')) } : {});
+  const notes = renderMarkdown(r.notes);
   const releasesUrl = `https://github.com/${app.releases.repo}/releases`;
   const installs = platforms.filter((p) => app.platforms[p].install?.length);
 
@@ -247,7 +247,7 @@ ${jsonLd({
 
 // Install lines may use **bold** and `code`; render them with the same safe inline Markdown.
 function renderInline(line) {
-  return renderMarkdown(line).replace(/^<p>|<\/p>$/g, '');
+  return renderMarkdown(line, { dropSections: [], skipHeadings: [], dropLabels: [] }).replace(/^<p>|<\/p>$/g, '');
 }
 
 export function notFoundPage(site) {

@@ -39,11 +39,12 @@ export function html(strings, ...values) {
 
 /**
  * Only https:// links and site-relative paths ("/x", "#x") are allowed in href/src.
- * Anything else (javascript:, data:, http:, protocol-relative "//host") becomes "#".
+ * Anything else (javascript:, data:, http:, protocol-relative "//host" or "/\\host") becomes "#".
  */
 export function safeUrl(url) {
   const u = String(url ?? '').trim();
   if (/^https:\/\/[^\s]+$/i.test(u)) return u;
-  if (/^\/(?!\/)[^\s]*$/.test(u) || /^#[\w-]*$/.test(u)) return u;
+  // "/x" but not "//host" or "/\host" (browsers read "\" as "/", which makes a link to any host).
+  if (/^\/(?![/\\])[^\s\\]*$/.test(u) || /^#[\w-]*$/.test(u)) return u;
   return '#';
 }

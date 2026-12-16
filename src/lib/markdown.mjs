@@ -6,7 +6,9 @@ import { escape, safeUrl } from './html.mjs';
 
 const DEFAULT_DROP = [/^downloads?$/i, /^checksums?$/i, /^install(ing|ation)?$/i];
 // Headings left out (their text stays): the page already titles the notes "What's new in x.y.z".
-const DEFAULT_SKIP_HEADINGS = [/^what['’]?s new$/i];
+const DEFAULT_SKIP_HEADINGS = [/^what['’]?s new\b/i];
+// Paragraphs that start with one of these bold labels ("**Install**: open the pkg…") repeat what the page shows.
+const DEFAULT_DROP_LABELS = [...DEFAULT_DROP, /^checks?$/i];
 
 function inline(text) {
   // Code spans first, so nothing inside them is formatted.
@@ -21,7 +23,8 @@ function inline(text) {
           if (link) {
             const href = safeUrl(link[2]);
             if (href === '#') return formatText(link[1]);
-            return `<a href="${escape(href)}" rel="noopener">${formatText(link[1])}</a>`;
+            // Link text gets emphasis only: an autolink inside it would nest <a> in <a>.
+            return `<a href="${escape(href)}" rel="noopener">${emphasis(link[1])}</a>`;
           }
           return formatText(p);
         })
@@ -30,10 +33,14 @@ function inline(text) {
     .join('');
 }
 
-function formatText(text) {
+function emphasis(text) {
   return escape(text)
     .replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>')
-    .replace(/(^|[\s(])\*([^*\s][^*]*?)\*(?=[\s).,;:!?]|$)/g, '$1<em>$2</em>')
+    .replace(/(^|[\s(])\*([^*\s][^*]*?)\*(?=[\s).,;:!?]|$)/g, '$1<em>$2</em>');
+}
+
+function formatText(text) {
+  return emphasis(text)
     .replace(/(^|[\s(])(https:\/\/[^\s<]+?)([.,;:!?)]*)(?=\s|$)/g, '$1<a href="$2" rel="noopener">$2</a>$3');
 }
 
@@ -48,12 +55,15 @@ function splitRow(line) {
 
 /**
  * @param {string} source Markdown text
- * @param {{dropSections?: RegExp[]}} [options] headings whose sections are left out (the page lists downloads itself)
+ * @param {{dropSections?: RegExp[], skipHeadings?: RegExp[], dropLabels?: RegExp[]}} [options]
+ *   dropSections: headings whose whole section is left out (the page lists downloads itself);
+ *   skipHeadings: headings left out but their content kept; dropLabels: "**Label**:" paragraphs left out.
  * @returns {string} HTML
  */
 export function renderMarkdown(source, options = {}) {
   const drop = options.dropSections ?? DEFAULT_DROP;
   const skipHeadings = options.skipHeadings ?? DEFAULT_SKIP_HEADINGS;
+  const dropLabels = options.dropLabels ?? DEFAULT_DROP_LABELS;
   const lines = String(source ?? '').replace(/\r\n?/g, '\n').split('\n');
   const out = [];
   let i = 0;
@@ -61,7 +71,9 @@ export function renderMarkdown(source, options = {}) {
   let skipLevel = 0; // >0 while inside a dropped section
 
   const flushParagraph = () => {
-    if (paragraph.length) out.push(`<p>${inline(paragraph.join(' '))}</p>`);
+    const text = paragraph.join(' ');
+    const label = text.match(/^\*\*([^*]+?):?\*\*\s*:?/);
+    if (paragraph.length && !(label && dropLabels.some((re) => re.test(label[1].trim())))) out.push(`<p>${inline(text)}</p>`);
     paragraph = [];
   };
 

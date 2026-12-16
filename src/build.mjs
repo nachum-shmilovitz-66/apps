@@ -8,6 +8,7 @@
 
 import { mkdir, rm, writeFile, cp, access } from 'node:fs/promises';
 import path from 'node:path';
+import os from 'node:os';
 import { fileURLToPath } from 'node:url';
 import { loadCatalog, loadSite } from './lib/catalog.mjs';
 import { fetchLatestRelease } from './lib/releases.mjs';
@@ -25,7 +26,18 @@ export function checkRelease(app) {
   return problems;
 }
 
+/** The build empties its output folder; refuse one that holds the repo, the home folder or the disk root. */
+export function checkOutDir(out) {
+  const abs = path.resolve(out);
+  const containsRepo = !path.relative(abs, root).startsWith('..');
+  if (abs === path.parse(abs).root || abs === os.homedir() || containsRepo) {
+    throw new Error(`Refusing to build into ${abs}: it would be emptied first`);
+  }
+  return abs;
+}
+
 export async function build({ out = path.join(root, 'dist'), token = process.env.GITHUB_TOKEN, fetchImpl } = {}) {
+  out = checkOutDir(out);
   const site = await loadSite(path.join(root, 'site.json'));
   site.buildId = (process.env.GITHUB_SHA ?? Date.now().toString(36)).slice(0, 10);
   const apps = await loadCatalog(path.join(root, 'catalog'));
@@ -35,6 +47,11 @@ export async function build({ out = path.join(root, 'dist'), token = process.env
       const icon = path.join(root, 'assets', 'icons', `${app.id}-${size}.png`);
       await access(icon).catch(() => {
         throw new Error(`${app.id}: missing ${path.relative(root, icon)}`);
+      });
+    }
+    for (const shot of app.screenshots ?? []) {
+      await access(path.join(root, 'assets', 'screens', shot.file)).catch(() => {
+        throw new Error(`${app.id}: missing assets/screens/${shot.file}`);
       });
     }
   }

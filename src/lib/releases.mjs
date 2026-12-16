@@ -4,13 +4,21 @@
 import { classify } from './assets.mjs';
 
 const REPO = /^[A-Za-z0-9-]+\/[A-Za-z0-9._-]+$/;
-const DOWNLOAD_HOST = /^https:\/\/github\.com\/[A-Za-z0-9-]+\/[A-Za-z0-9._-]+\/releases\/download\//;
 
-export function normalizeRelease(release, options = {}) {
+/** True only for a download from this repo's own releases, with no path tricks ("..", "%2e", "\\"). */
+export function isReleaseDownload(url, repo) {
+  const u = String(url ?? '');
+  const prefix = `https://github.com/${repo}/releases/download/`.toLowerCase();
+  return u.toLowerCase().startsWith(prefix) && !/\.\.|%2e|%2f|%5c|\\|\s/i.test(u.slice(prefix.length));
+}
+
+/** @param {{repo: string, macosArch?: string}} options repo is the one the release was read from */
+export function normalizeRelease(release, options) {
   if (!release || typeof release !== 'object') throw new Error('Empty release');
+  if (!REPO.test(options?.repo ?? '')) throw new Error('normalizeRelease needs the repo the release came from');
   const tag = String(release.tag_name ?? '');
   const assets = (release.assets ?? [])
-    .filter((a) => DOWNLOAD_HOST.test(a.browser_download_url ?? ''))
+    .filter((a) => isReleaseDownload(a.browser_download_url, options.repo))
     .map((a) => ({
       name: String(a.name),
       size: Number(a.size) || 0,
@@ -41,7 +49,10 @@ export async function fetchLatestRelease(repo, options = {}) {
     'User-Agent': 'apps-site-build',
   };
   if (options.token) headers.Authorization = `Bearer ${options.token}`;
-  const res = await fetchImpl(`https://api.github.com/repos/${repo}/releases/latest`, { headers });
+  const res = await fetchImpl(`https://api.github.com/repos/${repo}/releases/latest`, {
+    headers,
+    signal: AbortSignal.timeout(options.timeoutMs ?? 30_000),
+  });
   if (!res.ok) throw new Error(`${repo}: GitHub answered ${res.status} for the latest release`);
-  return normalizeRelease(await res.json(), options);
+  return normalizeRelease(await res.json(), { ...options, repo });
 }

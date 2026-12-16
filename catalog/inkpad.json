@@ -17,9 +17,15 @@
     "Column editing, line operations, and encoding and line-ending conversion",
     "Save as Administrator with Touch ID, and an inkpad command-line tool"
   ],
-  "releases": { "repo": "nachum-shmilovitz-66/inkpad-plus-plus" },
-  "notesDropSections": ["^downloads?$"],
-  "links": [{ "label": "Source code", "url": "https://github.com/nachum-shmilovitz-66/inkpad-plus-plus" }],
+  "releases": {
+    "repo": "nachum-shmilovitz-66/inkpad-plus-plus"
+  },
+  "links": [
+    {
+      "label": "Source code",
+      "url": "https://github.com/nachum-shmilovitz-66/inkpad-plus-plus"
+    }
+  ],
   "platforms": {
     "macos": {
       "requirements": "macOS 13 or later, Apple silicon",

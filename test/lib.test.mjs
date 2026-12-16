@@ -4,7 +4,7 @@ import { escape, html, raw, safeUrl } from '../src/lib/html.mjs';
 import { classify, groupByPlatform, formatSize, archOf } from '../src/lib/assets.mjs';
 import { renderMarkdown } from '../src/lib/markdown.mjs';
 import { validateApp } from '../src/lib/catalog.mjs';
-import { normalizeRelease, fetchLatestRelease } from '../src/lib/releases.mjs';
+import { normalizeRelease, fetchLatestRelease, isReleaseDownload } from '../src/lib/releases.mjs';
 
 // ---------- html ----------
 test('escape covers the five HTML special characters', () => {
@@ -22,7 +22,7 @@ test('safeUrl allows only https and site-relative links', () => {
   assert.equal(safeUrl('https://github.com/a/b'), 'https://github.com/a/b');
   assert.equal(safeUrl('/conduit/'), '/conduit/');
   assert.equal(safeUrl('#download'), '#download');
-  for (const bad of ['javascript:alert(1)', 'JAVASCRIPT:x', 'data:text/html,x', 'http://x.com', '//evil.com/x', 'https://a b', '', null]) {
+  for (const bad of ['javascript:alert(1)', 'JAVASCRIPT:x', 'data:text/html,x', 'http://x.com', '//evil.com/x', '/\\evil.com', '/a\\b', 'https://a b', '', null]) {
     assert.equal(safeUrl(bad), '#', String(bad));
   }
 });
@@ -101,6 +101,21 @@ test('markdown drops the Downloads section and the What\'s new heading', () => {
   assert.match(out, /<h3>Notes<\/h3>\n<p>kept<\/p>/);
 });
 
+test('markdown never nests a link inside a link', () => {
+  const out = renderMarkdown('[https://a.example/](https://b.example/)');
+  assert.equal((out.match(/<a /g) ?? []).length, 1);
+  assert.match(out, /href="https:\/\/b.example\/"/);
+});
+
+test('markdown drops "**Install**:" and "**Checks**:" paragraphs and "What\'s new in x" headings', () => {
+  const out = renderMarkdown("## What's new in 0.2.8\n\n- A\n\n**Fixes**\n- B\n\n**Install**: open the pkg.\n\n**Checks**: SHA256SUMS.\n\n**Tip**: hold Cmd.");
+  assert.doesNotMatch(out, /What|open the pkg|SHA256SUMS/);
+  assert.match(out, /<strong>Fixes<\/strong>/);
+  assert.match(out, /<strong>Tip<\/strong>: hold Cmd/);
+  // Options turn all of it off (used for the catalog's own install lines).
+  assert.match(renderMarkdown('**Install**: x', { dropLabels: [] }), /Install/);
+});
+
 test('markdown renders tables and code blocks', () => {
   const out = renderMarkdown('| A | B |\n|---|---|\n| 1 | `2` |\n\n```\n<raw> & stuff\n```');
   assert.match(out, /<th>A<\/th><th>B<\/th>/);
@@ -166,11 +181,28 @@ const ghRelease = {
   assets: [
     { name: 'Demo-1.2.3.pkg', size: 10, browser_download_url: 'https://github.com/owner/demo-releases/releases/download/v1.2.3/Demo-1.2.3.pkg' },
     { name: 'evil.pkg', size: 1, browser_download_url: 'https://evil.example/evil.pkg' },
+    { name: 'other.pkg', size: 1, browser_download_url: 'https://github.com/other/repo/releases/download/v1/other.pkg' },
   ],
 };
 
-test('normalizeRelease strips v, keeps only GitHub download links', () => {
-  const r = normalizeRelease(ghRelease);
+test('isReleaseDownload accepts only this repo\'s release files, without path tricks', () => {
+  const repo = 'owner/demo-releases';
+  assert.ok(isReleaseDownload('https://github.com/owner/demo-releases/releases/download/v1/A.pkg', repo));
+  assert.ok(isReleaseDownload('https://github.com/Owner/Demo-Releases/releases/download/v1/A.pkg', repo));
+  for (const bad of [
+    'https://github.com/other/repo/releases/download/v1/A.pkg',
+    'https://github.com/owner/demo-releases/releases/download/../../../../evil/x.exe',
+    'https://github.com/owner/demo-releases/releases/download/%2e%2e/x',
+    'https://github.com/owner/demo-releases/releases/download/v1\\..\\x',
+    'http://github.com/owner/demo-releases/releases/download/v1/A.pkg',
+    'https://github.com.evil/owner/demo-releases/releases/download/v1/A.pkg',
+    undefined,
+  ]) assert.equal(isReleaseDownload(bad, repo), false, String(bad));
+});
+
+test('normalizeRelease strips v, keeps only this repo\'s download links', () => {
+  assert.throws(() => normalizeRelease(ghRelease, {}), /needs the repo/);
+  const r = normalizeRelease(ghRelease, { repo: 'owner/demo-releases' });
   assert.equal(r.version, '1.2.3');
   assert.equal(r.assets.length, 1);
   assert.equal(r.assets[0].platform, 'macos');
@@ -185,6 +217,7 @@ test('fetchLatestRelease sends the token and reports HTTP errors', async () => {
   const r = await fetchLatestRelease('owner/demo-releases', { token: 't0k', fetchImpl: ok });
   assert.equal(seen.url, 'https://api.github.com/repos/owner/demo-releases/releases/latest');
   assert.equal(seen.init.headers.Authorization, 'Bearer t0k');
+  assert.ok(seen.init.signal instanceof AbortSignal, 'request has a timeout');
   assert.equal(r.tag, 'v1.2.3');
 
   await assert.rejects(fetchLatestRelease('owner/x', { fetchImpl: async () => ({ ok: false, status: 404 }) }), /404/);

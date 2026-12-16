@@ -4,7 +4,9 @@ import assert from 'node:assert/strict';
 import { mkdtemp, readFile, readdir, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
-import { build, checkRelease } from '../src/build.mjs';
+import { homedir } from 'node:os';
+import { fileURLToPath } from 'node:url';
+import { build, checkRelease, checkOutDir } from '../src/build.mjs';
 import { appPage } from '../src/lib/render.mjs';
 import { normalizeRelease } from '../src/lib/releases.mjs';
 
@@ -69,7 +71,7 @@ test('build fails when GitHub fails, so a broken site is never deployed', async 
 test('checkRelease flags a platform with no download', () => {
   const app = { id: 'x', releases: { repo: 'o/x' }, platforms: { macos: {}, windows: {} }, release: normalizeRelease({ tag_name: 'v1', assets: [
     { name: 'X.pkg', browser_download_url: 'https://github.com/o/x/releases/download/v1/X.pkg' },
-  ] }) };
+  ] }, { repo: 'o/x' }) };
   assert.deepEqual(checkRelease(app), ['x: release v1 of o/x has no windows download']);
 });
 
@@ -84,9 +86,18 @@ test('app page escapes catalog text', () => {
     releases: { repo: 'o/x' },
     platforms: { macos: { requirements: '<r>', install: ['<script>x</script> `code`'] } },
     links: [{ label: 'l', url: 'javascript:alert(1)' }],
-    release: normalizeRelease({ tag_name: 'v1', body: '', assets: [] }),
+    release: normalizeRelease({ tag_name: 'v1', body: '', assets: [] }, { repo: 'o/x' }),
   };
   const page = appPage(site, app);
   assert.doesNotMatch(page, /<img src=x|<script>alert|<script>x|<b>d|<i>f|<r>|href="javascript/);
   assert.match(page, /<code>code<\/code>/);
+});
+
+test('the build refuses an output folder it must not empty', () => {
+  const repo = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+  for (const bad of [repo, path.dirname(repo), homedir(), '/']) {
+    assert.throws(() => checkOutDir(bad), /Refusing/, bad);
+  }
+  assert.equal(checkOutDir(path.join(repo, 'dist')), path.join(repo, 'dist'));
+  assert.equal(checkOutDir(path.join(tmpdir(), 'x')), path.join(tmpdir(), 'x'));
 });
