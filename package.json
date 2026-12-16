@@ -7,7 +7,7 @@
   "engines": { "node": ">=20" },
   "scripts": {
     "build": "node src/build.mjs",
-    "test": "node --test test/",
+    "test": "node --test test/*.test.mjs",
     "serve": "node scripts/serve.mjs",
     "dev": "node src/build.mjs && node scripts/serve.mjs"
   }
