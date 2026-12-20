@@ -9,6 +9,10 @@ const DEFAULT_DROP = [/^downloads?$/i, /^checksums?$/i, /^install(ing|ation)?$/i
 const DEFAULT_SKIP_HEADINGS = [/^what['’]?s new\b/i];
 // Paragraphs that start with one of these bold labels ("**Install**: open the pkg…") repeat what the page shows.
 const DEFAULT_DROP_LABELS = [...DEFAULT_DROP, /^checks?$/i];
+// Release notes come from GitHub and are treated as hostile. Longer notes are cut, so no input can make the
+// regexes below run for long (GitHub allows 125,000 characters; real notes are a few thousand).
+export const MAX_NOTES = 40_000;
+// Every regex here must stay linear: no two adjacent quantifiers that can match the same characters.
 
 function inline(text) {
   // Code spans first, so nothing inside them is formatted.
@@ -17,9 +21,9 @@ function inline(text) {
     .map((piece) => {
       if (/^`[^`]+`$/.test(piece)) return `<code>${escape(piece.slice(1, -1))}</code>`;
       return piece
-        .split(/(\[[^\]]+\]\([^)\s]+\))/)
+        .split(/(\[[^[\]]+\]\([^)\s]+\))/)
         .map((p) => {
-          const link = p.match(/^\[([^\]]+)\]\(([^)\s]+)\)$/);
+          const link = p.match(/^\[([^[\]]+)\]\(([^)\s]+)\)$/);
           if (link) {
             const href = safeUrl(link[2]);
             if (href === '#') return formatText(link[1]);
@@ -39,9 +43,19 @@ function emphasis(text) {
     .replace(/(^|[\s(])\*([^*\s][^*]*?)\*(?=[\s).,;:!?]|$)/g, '$1<em>$2</em>');
 }
 
+// Text is already escaped here, so a URL may end in an entity (&amp;): its ';' is not trailing punctuation.
+function autolink(_, before, url) {
+  let end = url.length;
+  while (end > 0 && '.,;:!?)'.includes(url[end - 1]) && !(url[end - 1] === ';' && /&#?\w+;$/.test(url.slice(Math.max(0, end - 12), end)))) end--;
+  const tail = url.slice(end);
+  url = url.slice(0, end);
+  // Only real host names: placeholders such as https://host:1443 in the notes stay text.
+  if (!/^https:\/\/[\w-]+(\.[\w-]+)+(?=[/:?#]|$)/i.test(url)) return before + url + tail;
+  return `${before}<a href="${url}" rel="noopener">${url}</a>${tail}`;
+}
+
 function formatText(text) {
-  return emphasis(text)
-    .replace(/(^|[\s(])(https:\/\/[^\s<]+?)([.,;:!?)]*)(?=\s|$)/g, '$1<a href="$2" rel="noopener">$2</a>$3');
+  return emphasis(text).replace(/(^|[\s(])(https:\/\/[^\s<]+)/g, autolink);
 }
 
 function splitRow(line) {
@@ -64,7 +78,7 @@ export function renderMarkdown(source, options = {}) {
   const drop = options.dropSections ?? DEFAULT_DROP;
   const skipHeadings = options.skipHeadings ?? DEFAULT_SKIP_HEADINGS;
   const dropLabels = options.dropLabels ?? DEFAULT_DROP_LABELS;
-  const lines = String(source ?? '').replace(/\r\n?/g, '\n').split('\n');
+  const lines = String(source ?? '').slice(0, MAX_NOTES).replace(/\r\n?/g, '\n').split('\n');
   const out = [];
   let i = 0;
   let paragraph = [];
@@ -79,7 +93,9 @@ export function renderMarkdown(source, options = {}) {
 
   while (i < lines.length) {
     const line = lines[i];
-    const heading = line.match(/^(#{1,6})\s+(.*?)\s*#*\s*$/);
+    const heading = line.match(/^(#{1,6})[ \t]+(.*)$/);
+    // Closing hashes ("## Title ##") are cut with string calls, not a regex that backtracks over spaces.
+    if (heading) heading[2] = heading[2].trimEnd().replace(/(^|[ \t])#+$/, '').trimEnd();
     if (heading) {
       const level = heading[1].length;
       if (skipLevel && level > skipLevel) {
@@ -118,7 +134,7 @@ export function renderMarkdown(source, options = {}) {
       continue;
     }
 
-    if (/^\s*\|/.test(line) && i + 1 < lines.length && /^\s*\|?\s*:?-{2,}/.test(lines[i + 1])) {
+    if (/^\s*\|/.test(line) && i + 1 < lines.length && /^\s*(\|\s*)?:?-{2,}/.test(lines[i + 1])) {
       flushParagraph();
       const head = splitRow(line);
       i += 2;

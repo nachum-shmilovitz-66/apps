@@ -1,6 +1,6 @@
 {
   "name": "apps-site",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "private": true,
   "description": "apps.shmilovitz.com: download pages for every app by Shmilovitz",
   "type": "module",

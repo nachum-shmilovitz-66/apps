@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { escape, html, raw, safeUrl } from '../src/lib/html.mjs';
 import { classify, groupByPlatform, formatSize, archOf } from '../src/lib/assets.mjs';
-import { renderMarkdown } from '../src/lib/markdown.mjs';
+import { renderMarkdown, MAX_NOTES } from '../src/lib/markdown.mjs';
 import { validateApp } from '../src/lib/catalog.mjs';
 import { normalizeRelease, fetchLatestRelease, isReleaseDownload } from '../src/lib/releases.mjs';
 
@@ -222,4 +222,32 @@ test('fetchLatestRelease sends the token and reports HTTP errors', async () => {
 
   await assert.rejects(fetchLatestRelease('owner/x', { fetchImpl: async () => ({ ok: false, status: 404 }) }), /404/);
   await assert.rejects(fetchLatestRelease('../../evil', { fetchImpl: ok }), /Not a GitHub repo/);
+});
+
+test('markdown stays fast on hostile release notes (no regex backtracking blow-up)', () => {
+  const hostile = [
+    '# a' + ' '.repeat(30000) + 'x', // heading: was cubic
+    '| a |\n' + ' '.repeat(30000) + 'x', // table separator: was quadratic
+    '['.repeat(30000), // link: was quadratic
+    '** https://a' + '.'.repeat(30000) + '**', // autolink: was quadratic
+    'x'.repeat(200000), // longer than GitHub allows
+  ];
+  for (const input of hostile) {
+    const start = performance.now();
+    renderMarkdown(input);
+    assert.ok(performance.now() - start < 500, `took too long on ${input.slice(0, 20)}…`);
+  }
+  assert.ok(renderMarkdown('y'.repeat(MAX_NOTES * 2)).length < MAX_NOTES + 100, 'notes are cut at MAX_NOTES');
+});
+
+test('markdown headings drop closing hashes but keep a # inside the title', () => {
+  assert.equal(renderMarkdown('## Title ##'), '<h3>Title</h3>');
+  assert.equal(renderMarkdown('### C# notes'), '<h4>C# notes</h4>');
+  assert.equal(renderMarkdown('#nospace'), '<p>#nospace</p>');
+});
+
+test('autolinks need a real host name and keep entities whole', () => {
+  const out = renderMarkdown('Saved for https://host:1443 and https://example.com/a?b=1&c=2).');
+  assert.ok(!out.includes('href="https://host'), out);
+  assert.ok(out.includes('<a href="https://example.com/a?b=1&amp;c=2" rel="noopener">https://example.com/a?b=1&amp;c=2</a>).'), out);
 });

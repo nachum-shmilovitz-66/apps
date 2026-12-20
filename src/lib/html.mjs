@@ -40,6 +40,7 @@ export function html(strings, ...values) {
 /**
  * Only https:// links and site-relative paths ("/x", "#x") are allowed in href/src.
  * Anything else (javascript:, data:, http:, protocol-relative "//host" or "/\\host") becomes "#".
+ * The result is NOT escaped (it may contain quotes): always put it in HTML through html`` or escape().
  */
 export function safeUrl(url) {
   const u = String(url ?? '').trim();

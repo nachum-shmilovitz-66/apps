@@ -6,6 +6,7 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { homedir } from 'node:os';
 import { fileURLToPath } from 'node:url';
+import { mkdtempSync, writeFileSync, rmSync } from 'node:fs';
 import { build, checkRelease, checkOutDir } from '../src/build.mjs';
 import { appPage } from '../src/lib/render.mjs';
 import { normalizeRelease } from '../src/lib/releases.mjs';
@@ -98,6 +99,21 @@ test('the build refuses an output folder it must not empty', () => {
   for (const bad of [repo, path.dirname(repo), homedir(), '/']) {
     assert.throws(() => checkOutDir(bad), /Refusing/, bad);
   }
+  // Inside the repo only dist/; any other folder there would be wiped.
+  for (const bad of ['src', '.git', 'catalog', 'assets', 'dist/sub']) {
+    assert.throws(() => checkOutDir(path.join(repo, bad)), /Refusing/, bad);
+  }
   assert.equal(checkOutDir(path.join(repo, 'dist')), path.join(repo, 'dist'));
-  assert.equal(checkOutDir(path.join(tmpdir(), 'x')), path.join(tmpdir(), 'x'));
+  // Elsewhere: a new folder, an empty one, or an earlier build; never a folder with other files in it.
+  const scratch = mkdtempSync(path.join(tmpdir(), 'apps-out-'));
+  try {
+    assert.equal(checkOutDir(path.join(scratch, 'new')), path.join(scratch, 'new'));
+    assert.equal(checkOutDir(scratch), scratch);
+    writeFileSync(path.join(scratch, 'notes.txt'), 'keep me');
+    assert.throws(() => checkOutDir(scratch), /not empty/);
+    writeFileSync(path.join(scratch, '.nojekyll'), '');
+    assert.equal(checkOutDir(scratch), scratch);
+  } finally {
+    rmSync(scratch, { recursive: true, force: true });
+  }
 });

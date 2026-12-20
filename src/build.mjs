@@ -7,6 +7,7 @@
 //   node src/build.mjs --out /tmp/x    # another output folder
 
 import { mkdir, rm, writeFile, cp, access } from 'node:fs/promises';
+import { existsSync, readdirSync } from 'node:fs';
 import path from 'node:path';
 import os from 'node:os';
 import { fileURLToPath } from 'node:url';
@@ -27,11 +28,21 @@ export function checkRelease(app) {
 }
 
 /** The build empties its output folder; refuse one that holds the repo, the home folder or the disk root. */
+// The output folder is deleted before each build, so only a folder that is safe to lose is accepted: inside the
+// repo only dist/; elsewhere one that doesn't exist yet, is empty, or holds an earlier build (has .nojekyll).
 export function checkOutDir(out) {
   const abs = path.resolve(out);
-  const containsRepo = !path.relative(abs, root).startsWith('..');
-  if (abs === path.parse(abs).root || abs === os.homedir() || containsRepo) {
-    throw new Error(`Refusing to build into ${abs}: it would be emptied first`);
+  const refuse = (why) => {
+    throw new Error(`Refusing to build into ${abs}: it would be emptied first (${why})`);
+  };
+  const rel = path.relative(root, abs);
+  const insideRepo = !rel.startsWith('..') && !path.isAbsolute(rel);
+  if (abs === path.parse(abs).root || abs === os.homedir()) refuse('system folder');
+  if (!path.relative(abs, root).startsWith('..')) refuse('it holds the repo');
+  if (insideRepo && rel !== 'dist') refuse('inside the repo only dist/ is allowed');
+  if (!insideRepo && existsSync(abs)) {
+    const entries = readdirSync(abs);
+    if (entries.length && !entries.includes('.nojekyll')) refuse('not empty and not an earlier build');
   }
   return abs;
 }

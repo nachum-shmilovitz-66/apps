@@ -2,7 +2,7 @@
 
 Static download site for all of the user's apps. Plain Node (20+, no npm dependencies) generates HTML from
 `catalog/*.json` plus each app's latest GitHub release, and GitHub Actions deploys it to GitHub Pages.
-Current version: **1.0.0** (in `package.json`). First web app of the user; its lessons are in
+Current version: **1.0.1** (in `package.json`). First web app of the user; its lessons are in
 `~/claude/wisdom/web-app-handover.md`.
 
 ## Rules
@@ -21,7 +21,7 @@ Current version: **1.0.0** (in `package.json`). First web app of the user; its l
 - Version: patch for fixes, minor for features, as in `~/.claude/CLAUDE.md`. Tag `vX.Y.Z` on release.
 
 ## Commands
-- `npm test` — unit tests (node:test). Coverage: `node --test --experimental-test-coverage test/`.
+- `npm test` — unit tests (node:test). Coverage: `node --test --experimental-test-coverage test/*.test.mjs` (pass files: Node 22 rejects a folder).
 - `GITHUB_TOKEN=$(gh auth token) npm run dev` — build and preview at http://127.0.0.1:4321.
 - `gh workflow run deploy.yml -R nachum-shmilovitz-66/apps` — redeploy now (pulls the newest releases).
 - Icons: `sips -s format png -Z 512 <src> --out assets/icons/<id>-512.png` (and `-Z 256` for `-256.png`).
@@ -43,6 +43,9 @@ Current version: **1.0.0** (in `package.json`). First web app of the user; its l
 - GitHub Pages ignores a `CNAME` file in an Actions-deployed artifact: the custom domain is set in the repo's
   Pages settings (`gh api -X PUT repos/nachum-shmilovitz-66/apps/pages -f cname=apps.shmilovitz.com`).
   `dist/CNAME` is written anyway, harmlessly.
+- Release notes are hostile input: every regex in `markdown.mjs` must stay linear (no two adjacent quantifiers that
+  can match the same characters), and notes are cut at `MAX_NOTES`. A backtracking regex once let a 7 KB heading stall
+  the build past its timeout (#16); the timing test in `test/lib.test.mjs` guards it.
 - GitHub Pages can't send HTTP headers; the CSP is a `<meta>` tag, which can't express `frame-ancestors`.
 
 ## Repos
