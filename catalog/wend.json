@@ -1,0 +1,40 @@
+{
+  "id": "wend",
+  "name": "Wend",
+  "order": 55,
+  "category": "UtilitiesApplication",
+  "tagline": "Fixes text typed in the wrong keyboard layout: select it and double-tap Shift.",
+  "description": [
+    "You meant to type שלום, but the English layout was active, so you got akuo. Select it, double-tap Shift, and Wend turns it into the text you meant.",
+    "It works for any language you have installed (Hebrew, Arabic, Russian, German and more) because it reads your own keyboard layouts, and it picks the direction that gives real words. It lives in the menu bar on macOS and in the notification area on Windows."
+  ],
+  "features": [
+    "Double-tap Shift on selected text, in any app",
+    "Works with every keyboard layout you have installed",
+    "Picks the conversion that produces real words, using the system's spell checker",
+    "Can switch to the right layout after a fix",
+    "Leaves password fields alone, and never saves what you type",
+    "Launch at login, and Report a Problem from its menu"
+  ],
+  "releases": { "repo": "nachum-shmilovitz-66/wend" },
+  "macosArch": "arm64",
+  "platforms": {
+    "macos": {
+      "requirements": "macOS 13 or later, Apple silicon",
+      "install": [
+        "Open the **.pkg** and follow the installer. It is signed and notarized by Apple.",
+        "On first use, allow Wend in System Settings ▸ Privacy & Security ▸ **Accessibility**, so it can copy and paste the selected text."
+      ]
+    },
+    "windows": {
+      "requirements": "Windows 10 or 11, x64",
+      "install": [
+        "Run the **.msi**. It installs for your user only and needs no administrator password.",
+        "Or unzip the **portable** download anywhere and run `Wend.exe`: nothing to install.",
+        "Windows isn't code-signed yet: if SmartScreen says it protected your PC, choose **More info** ▸ **Run anyway**.",
+        "For a language to be detected, its spell-check dictionary must be installed (Settings ▸ Time & language ▸ Language & region)."
+      ]
+    }
+  },
+  "links": [{ "label": "Source code", "url": "https://github.com/nachum-shmilovitz-66/wend" }]
+}

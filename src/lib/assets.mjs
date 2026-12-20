@@ -29,7 +29,8 @@ export function classify(name, options = {}) {
   const arch = archOf(n);
   const archLabel = (a) => (a ? ARCH_LABEL[a] : '');
 
-  if (n === 'sha256sums' || n.endsWith('.sha256') || n === 'sha256sums.txt') {
+  // SHA256SUMS, SHA256SUMS.txt, App-1.2.9-SHA256SUMS.txt, file.sha256
+  if (/(^|[-_.])sha256sums(\.txt)?$/.test(n) || n.endsWith('.sha256')) {
     return { platform: 'checksums', kind: 'checksums', arch: null, label: 'SHA-256 checksums', order: 99 };
   }
   if (n.endsWith('.pkg') || n.endsWith('.dmg')) {
@@ -63,6 +64,12 @@ export function classify(name, options = {}) {
     const label = m ? `Visual Studio ${m[1]}${m[2] ? `–${m[2]}` : ''}` : 'Visual Studio extension';
     // Newest Visual Studio first.
     return { platform: 'visualstudio', kind: 'vsix', arch: null, label, order: m ? 3000 - Number(m[1]) : 9999 };
+  }
+  // A Windows build that runs without installing (Wend-1.2.9-windows-x64-portable.zip). Zips for other systems
+  // aren't offered: macOS and Linux have installers.
+  if (n.endsWith('.zip') && /(^|[-_.])(windows|win|win64)([-_.]|$)/.test(n)) {
+    const a = arch ?? 'x64';
+    return { platform: 'windows', kind: 'zip', arch: a, label: `Portable (.zip, nothing to install), ${archLabel(a)}`, order: 3 };
   }
   return { platform: 'other', kind: 'other', arch, label: name, order: 999 };
 }

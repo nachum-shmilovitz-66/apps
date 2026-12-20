@@ -251,3 +251,42 @@ test('autolinks need a real host name and keep entities whole', () => {
   assert.ok(!out.includes('href="https://host'), out);
   assert.ok(out.includes('<a href="https://example.com/a?b=1&amp;c=2" rel="noopener">https://example.com/a?b=1&amp;c=2</a>).'), out);
 });
+
+test('Windows portable zips and <app>-<version>-SHA256SUMS.txt are recognised', () => {
+  assert.equal(classify('Wend-1.2.9-SHA256SUMS.txt').platform, 'checksums');
+  assert.equal(classify('SHA256SUMS').platform, 'checksums');
+  assert.equal(classify('notsha256sums.txt').platform, 'other');
+  const zip = classify('Wend-1.2.9-windows-x64-portable.zip');
+  assert.deepEqual([zip.platform, zip.kind, zip.arch], ['windows', 'zip', 'x64']);
+  assert.ok(zip.order > classify('Wend-1.2.9-windows-x64.msi').order, 'installer comes first');
+  assert.equal(classify('Vitals-0.1.5-osx-arm64.zip').platform, 'other', 'only Windows zips are offered');
+  assert.equal(classify('twinkle.zip').platform, 'other', '"win" must be a whole word');
+});
+
+test('release notes drop file tables and checksum-only code blocks, keep other tables and code', () => {
+  const notes = [
+    'Intro.',
+    '',
+    '| File | |',
+    '|---|---|',
+    '| `App.msi` | Windows installer |',
+    '',
+    '```',
+    `${'a'.repeat(64)}  App.msi`,
+    `${'b'.repeat(64)}  App.pkg`,
+    '```',
+    '',
+    '```powershell',
+    'Get-FileHash .\\App.msi -Algorithm SHA256',
+    '```',
+    '',
+    '| Setting | Default |',
+    '|---|---|',
+    '| Theme | Auto |',
+  ].join('\n');
+  const out = renderMarkdown(notes);
+  assert.ok(!out.includes('App.msi</code></td>'), 'file table dropped');
+  assert.ok(!out.includes('a'.repeat(64)), 'checksum block dropped');
+  assert.ok(out.includes('Get-FileHash'), 'other code kept');
+  assert.ok(out.includes('<th>Setting</th>'), 'other tables kept');
+});

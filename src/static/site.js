@@ -21,7 +21,7 @@
   }
 
   // Lower is better.
-  var KIND_RANK = { pkg: 0, dmg: 1, exe: 0, msi: 1, deb: 0, appimage: 1, rpm: 2, tar: 3, apk: 0, vsix: 0 };
+  var KIND_RANK = { pkg: 0, dmg: 1, exe: 0, msi: 1, zip: 2, deb: 0, appimage: 1, rpm: 2, tar: 3, apk: 0, vsix: 0 };
 
   function pick(rows, sys) {
     var want = sys.os;

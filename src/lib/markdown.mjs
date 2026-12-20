@@ -130,7 +130,10 @@ export function renderMarkdown(source, options = {}) {
       i++;
       while (i < lines.length && !/^\s*```/.test(lines[i])) code.push(lines[i++]);
       i++;
-      out.push(`<pre><code>${escape(code.join('\n'))}</code></pre>`);
+      // A block of only "<sha256>  <file>" lines repeats the checksums file the page links to.
+      const filled = code.filter((c) => c.trim());
+      const checksumsOnly = filled.length > 0 && filled.every((c) => /^\s*[0-9a-f]{64}[ \t]+\S+\s*$/i.test(c));
+      if (!checksumsOnly) out.push(`<pre><code>${escape(code.join('\n'))}</code></pre>`);
       continue;
     }
 
@@ -140,6 +143,8 @@ export function renderMarkdown(source, options = {}) {
       i += 2;
       const rows = [];
       while (i < lines.length && /^\s*\|/.test(lines[i])) rows.push(splitRow(lines[i++]));
+      // A "File | …" table lists the release's files, which the page's download list already shows.
+      if (/^files?$/i.test((head[0] ?? '').replace(/[*_`]/g, '').trim())) continue;
       out.push(
         `<div class="table-wrap"><table><thead><tr>${head.map((h) => `<th>${inline(h)}</th>`).join('')}</tr></thead>` +
           `<tbody>${rows.map((r) => `<tr>${r.map((c) => `<td>${inline(c)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`,
