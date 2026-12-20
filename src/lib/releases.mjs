@@ -40,7 +40,7 @@ export function normalizeRelease(release, options) {
  * @param {string} repo "owner/name" of the repo whose releases hold the installers
  * @param {{token?: string, fetchImpl?: typeof fetch, macosArch?: string}} [options]
  */
-export async function fetchLatestRelease(repo, options = {}) {
+async function getJson(repo, what, options) {
   if (!REPO.test(repo)) throw new Error(`Not a GitHub repo name: ${repo}`);
   const fetchImpl = options.fetchImpl ?? fetch;
   const headers = {
@@ -49,10 +49,24 @@ export async function fetchLatestRelease(repo, options = {}) {
     'User-Agent': 'apps-site-build',
   };
   if (options.token) headers.Authorization = `Bearer ${options.token}`;
-  const res = await fetchImpl(`https://api.github.com/repos/${repo}/releases/latest`, {
+  const res = await fetchImpl(`https://api.github.com/repos/${repo}/${what}`, {
     headers,
     signal: AbortSignal.timeout(options.timeoutMs ?? 30_000),
   });
-  if (!res.ok) throw new Error(`${repo}: GitHub answered ${res.status} for the latest release`);
-  return normalizeRelease(await res.json(), { ...options, repo });
+  if (!res.ok) throw new Error(`${repo}: GitHub answered ${res.status} for ${what}`);
+  return res.json();
+}
+
+export async function fetchLatestRelease(repo, options = {}) {
+  return normalizeRelease(await getJson(repo, 'releases/latest', options), { ...options, repo });
+}
+
+/** The newest published releases, newest first (drafts and pre-releases left out). */
+export async function fetchRecentReleases(repo, options = {}) {
+  const list = await getJson(repo, 'releases?per_page=10', options);
+  if (!Array.isArray(list)) throw new Error(`${repo}: GitHub's release list is not a list`);
+  return list
+    .filter((r) => r && !r.draft && !r.prerelease)
+    .map((r) => normalizeRelease(r, { ...options, repo }))
+    .sort((a, b) => String(b.publishedAt ?? "").localeCompare(String(a.publishedAt ?? "")));
 }

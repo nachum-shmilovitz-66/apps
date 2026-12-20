@@ -12,19 +12,31 @@ import path from 'node:path';
 import os from 'node:os';
 import { fileURLToPath } from 'node:url';
 import { loadCatalog, loadSite } from './lib/catalog.mjs';
-import { fetchLatestRelease } from './lib/releases.mjs';
+import { fetchLatestRelease, fetchRecentReleases } from './lib/releases.mjs';
 import { homePage, appPage, notFoundPage, sitemap } from './lib/render.mjs';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 
-export function checkRelease(app) {
+export function checkRelease(app, release = app.release) {
   const problems = [];
   for (const platform of Object.keys(app.platforms)) {
-    if (!app.release.assets.some((a) => a.platform === platform)) {
-      problems.push(`${app.id}: release ${app.release.tag} of ${app.releases.repo} has no ${platform} download`);
+    if (!release.assets.some((a) => a.platform === platform)) {
+      problems.push(`${app.id}: release ${release.tag} of ${app.releases.repo} has no ${platform} download`);
     }
   }
   return problems;
+}
+
+// The latest release, or, when it lacks a download a platform of the app promises (a release published before all
+// its files were built), the newest earlier release that has them all. Fails only when none of the last ten does.
+export async function pickRelease(app, options) {
+  const opts = { ...options, macosArch: app.macosArch };
+  const latest = await fetchLatestRelease(app.releases.repo, opts);
+  if (!checkRelease(app, latest).length) return latest;
+  const complete = (await fetchRecentReleases(app.releases.repo, opts)).find((r) => !checkRelease(app, r).length);
+  if (!complete) throw new Error(checkRelease(app, latest).join('\n'));
+  console.warn(`${app.id}: ${latest.tag} is missing downloads (${checkRelease(app, latest).join('; ')}); showing ${complete.tag}`);
+  return complete;
 }
 
 /** The build empties its output folder; refuse one that holds the repo, the home folder or the disk root. */
@@ -67,12 +79,10 @@ export async function build({ out = path.join(root, 'dist'), token = process.env
     }
   }
 
-  const releases = await Promise.all(
-    apps.map((app) => fetchLatestRelease(app.releases.repo, { token, fetchImpl, macosArch: app.macosArch })),
-  );
-  apps.forEach((app, i) => (app.release = releases[i]));
-  const problems = apps.flatMap(checkRelease);
+  const picked = await Promise.allSettled(apps.map((app) => pickRelease(app, { token, fetchImpl })));
+  const problems = picked.filter((p) => p.status === 'rejected').map((p) => p.reason?.message ?? String(p.reason));
   if (problems.length) throw new Error(problems.join('\n'));
+  apps.forEach((app, i) => (app.release = picked[i].value));
 
   await rm(out, { recursive: true, force: true });
   await mkdir(path.join(out, 'assets'), { recursive: true });

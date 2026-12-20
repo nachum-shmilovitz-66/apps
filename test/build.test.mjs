@@ -7,7 +7,7 @@ import path from 'node:path';
 import { homedir } from 'node:os';
 import { fileURLToPath } from 'node:url';
 import { mkdtempSync, writeFileSync, rmSync } from 'node:fs';
-import { build, checkRelease, checkOutDir } from '../src/build.mjs';
+import { build, checkRelease, checkOutDir, pickRelease } from '../src/build.mjs';
 import { appPage } from '../src/lib/render.mjs';
 import { normalizeRelease } from '../src/lib/releases.mjs';
 
@@ -115,5 +115,32 @@ test('the build refuses an output folder it must not empty', () => {
     assert.equal(checkOutDir(scratch), scratch);
   } finally {
     rmSync(scratch, { recursive: true, force: true });
+  }
+});
+
+test('a latest release missing downloads falls back to the newest complete one', async () => {
+  const repo = 'o/app-releases';
+  const rel = (tag, date, files, extra = {}) => ({
+    tag_name: tag, published_at: date, html_url: `https://github.com/${repo}/releases/tag/${tag}`, body: '',
+    assets: files.map((name) => ({ name, size: 1, browser_download_url: `https://github.com/${repo}/releases/download/${tag}/${name}` })),
+    ...extra,
+  });
+  const partial = rel('v3', '2026-12-20T12:00:00Z', ['App-3-Setup-x64.exe']);
+  const list = [
+    rel('v4', '2026-12-21T00:00:00Z', ['App-4.pkg', 'App-4-Setup-x64.exe'], { draft: true }),
+    partial,
+    rel('v1', '2026-12-01T00:00:00Z', ['App-1.pkg', 'App-1-Setup-x64.exe']),
+    rel('v2', '2026-12-10T00:00:00Z', ['App-2.pkg', 'App-2-Setup-x64.exe']),
+  ];
+  const fetchImpl = async (url) => ({ ok: true, json: async () => (url.endsWith('/releases/latest') ? partial : list) });
+  const app = { id: 'app', releases: { repo }, platforms: { macos: {}, windows: {} } };
+  const warn = console.warn;
+  console.warn = () => {};
+  try {
+    assert.equal((await pickRelease(app, { fetchImpl })).tag, 'v2', 'newest complete, not the draft');
+    const none = async (url) => ({ ok: true, json: async () => (url.endsWith('/releases/latest') ? partial : [partial]) });
+    await assert.rejects(pickRelease(app, { fetchImpl: none }), /v3 .* has no macos download/);
+  } finally {
+    console.warn = warn;
   }
 });
