@@ -48,6 +48,16 @@ Current version: **1.0.1** (in `package.json`). First web app of the user; its l
   the build past its timeout (#16); the timing test in `test/lib.test.mjs` guards it.
 - GitHub Pages can't send HTTP headers; the CSP is a `<meta>` tag, which can't express `frame-ancestors`.
 
+## GitHub settings (security test, 2026-12-20, #19)
+- Secret scanning and push protection are on: a push containing something that looks like a token is refused.
+- Actions must pin every action by full commit SHA (`sha_pinning_required`); a `@v4` tag fails the run.
+- Ruleset "Protect main": no force-push and no deletion of `main`. Normal pushes still deploy.
+- Immutable releases are on for claude-code-visualstudio, conduit-releases, rdpilot-releases, sticker-search and
+  strata-releases: a release must be published with all its files (one `gh release create` with every file, or
+  `--draft`, upload, then publish). Not yet for vitals-releases and inkpad-plus-plus, whose releases add files after
+  publishing (#20).
+- Still waiting for DNS (#10): domain verification (TXT record), then HTTPS enforcement.
+
 ## Repos
 - Source + site: https://github.com/nachum-shmilovitz-66/apps (public: GitHub Pages on a free plan needs it).
 - App release repos: see `releases.repo` in each `catalog/*.json`.
