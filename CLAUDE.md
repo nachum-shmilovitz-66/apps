@@ -2,7 +2,7 @@
 
 Static download site for all of the user's apps. Plain Node (20+, no npm dependencies) generates HTML from
 `catalog/*.json` plus each app's latest GitHub release, and GitHub Actions deploys it to GitHub Pages.
-Current version: **1.1.1** (in `package.json`). First web app of the user; its lessons are in
+Current version: **1.2.0** (in `package.json`). First web app of the user; its lessons are in
 `~/claude/wisdom/web-app-handover.md`.
 
 ## Rules
@@ -46,6 +46,8 @@ Current version: **1.1.1** (in `package.json`). First web app of the user; its l
 - Release notes are hostile input: every regex in `markdown.mjs` must stay linear (no two adjacent quantifiers that
   can match the same characters), and notes are cut at `MAX_NOTES`. A backtracking regex once let a 7 KB heading stall
   the build past its timeout (#16); the timing test in `test/lib.test.mjs` guards it.
+- iOS apps are TestFlight-only: a catalog `ios` platform must set `"testflight": true`; it needs no download and the page
+  says to ask the author for an invitation. Never put an email or other contact details on the site.
 - GitHub Pages can't send HTTP headers; the CSP is a `<meta>` tag, which can't express `frame-ancestors`.
 
 ## GitHub settings (security test, 2026-12-20, #19)

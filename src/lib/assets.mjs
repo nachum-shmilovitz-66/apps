@@ -7,7 +7,8 @@ export const PLATFORMS = {
   windows: { label: 'Windows', order: 2 },
   linux: { label: 'Linux', order: 3 },
   android: { label: 'Android', order: 4 },
-  visualstudio: { label: 'Visual Studio', order: 5 },
+  ios: { label: 'iOS', order: 5 }, // no downloads: TestFlight invitations only (catalog "testflight": true)
+  visualstudio: { label: 'Visual Studio', order: 6 },
 };
 
 const ARCH_LABEL = { x64: 'x64 (Intel/AMD)', arm64: 'ARM64', universal: 'Apple silicon and Intel' };

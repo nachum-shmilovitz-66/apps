@@ -196,6 +196,18 @@ ${app.screenshots?.length
     <ul class="card list">${g.assets.map(downloadRow)}</ul>
   </div>`,
   )}
+  ${platforms.filter((p) => app.platforms[p].testflight).map(
+    (p) => html`
+  <div class="group">
+    <div class="group-head"><h3>${PLATFORMS[p].label}</h3><span class="secondary">${app.platforms[p].requirements}</span></div>
+    <div class="card list"><div class="row testflight">
+      <div class="row-text">
+        <span class="row-title">In testing on TestFlight</span>
+        <span class="row-sub">To try ${app.name} on your iPhone or iPad, ask the author for a TestFlight invitation.</span>
+      </div>
+    </div></div>
+  </div>`,
+  )}
   <p class="secondary small links-line">
     ${checksums ? html`<a href="${safeUrl(checksums.url)}" rel="noopener">${glyph('shield')}<span>SHA-256 checksums</span></a>` : ''}
     <a href="${safeUrl(releasesUrl)}" rel="noopener">${glyph('external')}<span>All versions on GitHub</span></a>

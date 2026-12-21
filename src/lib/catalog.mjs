@@ -29,6 +29,8 @@ export function validateApp(app, source = 'entry') {
     need(Boolean(PLATFORMS[key]), `unknown platform "${key}" (known: ${Object.keys(PLATFORMS).join(', ')})`);
     need(isText(app.platforms[key]?.requirements), `platforms.${key}.requirements is required`);
     if (app.platforms[key]?.install !== undefined) need(isTextList(app.platforms[key].install), `platforms.${key}.install must be a list of lines`);
+    if (app.platforms[key]?.testflight !== undefined) need(app.platforms[key].testflight === true, `platforms.${key}.testflight must be true or left out`);
+    need(key !== 'ios' || app.platforms[key]?.testflight === true, 'platforms.ios needs "testflight": true (iOS apps are offered through TestFlight only)');
   }
   for (const [i, s] of (app.screenshots ?? []).entries()) {
     need(isText(s?.file) && FILE.test(s.file), `screenshots[${i}].file must be a file name in assets/screens`);

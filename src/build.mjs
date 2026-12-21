@@ -20,6 +20,7 @@ const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 export function checkRelease(app, release = app.release) {
   const problems = [];
   for (const platform of Object.keys(app.platforms)) {
+    if (app.platforms[platform].testflight) continue; // offered by invitation, no download
     if (!release.assets.some((a) => a.platform === platform)) {
       problems.push(`${app.id}: release ${release.tag} of ${app.releases.repo} has no ${platform} download`);
     }

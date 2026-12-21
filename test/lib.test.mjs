@@ -160,11 +160,11 @@ test('validateApp reports every problem at once', () => {
   const app = goodApp();
   app.id = 'Bad Id';
   app.releases.repo = 'not a repo';
-  app.platforms.ios = { requirements: 'x' };
+  app.platforms.symbian = { requirements: 'x' };
   app.screenshots = [{ file: '../etc/passwd' }];
   app.links = [{ label: 'x', url: 'javascript:alert(1)' }];
   const err = assert.throws(() => validateApp(app, 'demo.json'), (e) => {
-    for (const bit of ['"id"', 'releases.repo', 'unknown platform "ios"', 'screenshots[0].file', 'screenshots[0].alt', 'links[0]']) {
+    for (const bit of ['"id"', 'releases.repo', 'unknown platform "symbian"', 'screenshots[0].file', 'screenshots[0].alt', 'links[0]']) {
       assert.match(e.message, new RegExp(bit.replace(/[[\]]/g, '\\$&')));
     }
     return true;
@@ -289,4 +289,14 @@ test('release notes drop file tables and checksum-only code blocks, keep other t
   assert.ok(!out.includes('a'.repeat(64)), 'checksum block dropped');
   assert.ok(out.includes('Get-FileHash'), 'other code kept');
   assert.ok(out.includes('<th>Setting</th>'), 'other tables kept');
+});
+
+test('iOS is offered only through TestFlight', () => {
+  const app = goodApp();
+  app.platforms.ios = { requirements: 'iOS 17' };
+  assert.throws(() => validateApp(app, 'demo.json'), /platforms\.ios needs "testflight": true/);
+  app.platforms.ios.testflight = 'yes';
+  assert.throws(() => validateApp(app, 'demo.json'), /testflight must be true/);
+  app.platforms.ios.testflight = true;
+  assert.equal(validateApp(app, 'demo.json').id, 'demo');
 });

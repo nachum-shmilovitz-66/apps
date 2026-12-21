@@ -4,7 +4,7 @@
 (function () {
   'use strict';
 
-  var LABELS = { macos: 'macOS', windows: 'Windows', linux: 'Linux', android: 'Android', visualstudio: 'Visual Studio' };
+  var LABELS = { macos: 'macOS', windows: 'Windows', linux: 'Linux', android: 'Android', ios: 'iOS', visualstudio: 'Visual Studio' };
 
   function detect() {
     var ua = navigator.userAgent || '';
@@ -43,7 +43,7 @@
   function setupPrimary(sys) {
     var box = document.querySelector('[data-primary]');
     if (!box) return;
-    var rows = Array.prototype.slice.call(document.querySelectorAll('#download .row'));
+    var rows = Array.prototype.slice.call(document.querySelectorAll('#download .row[data-platform]'));
     var best = pick(rows, sys);
     var platforms = [];
     rows.forEach(function (r) {
@@ -65,6 +65,10 @@
       other.className = 'primary-note';
       other.textContent = 'Other systems';
       box.appendChild(other);
+    } else if (sys.os === 'ios' && document.querySelector('#download .testflight')) {
+      link.querySelector('span').textContent = 'Get it for iPhone or iPad';
+      note.textContent = 'In testing on TestFlight';
+      box.appendChild(note);
     } else {
       link.querySelector('span').textContent = 'See downloads';
       note.textContent = 'Available for ' + platforms.join(', ');

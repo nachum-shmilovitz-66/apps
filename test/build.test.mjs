@@ -144,3 +144,19 @@ test('a latest release missing downloads falls back to the newest complete one',
     console.warn = warn;
   }
 });
+
+test('a TestFlight platform needs no download and shows an invitation note, with no contact details', () => {
+  const release = normalizeRelease({ tag_name: 'v1', published_at: '2026-12-01T00:00:00Z', body: '', assets: [
+    { name: 'X.pkg', size: 1, browser_download_url: 'https://github.com/o/x/releases/download/v1/X.pkg' },
+  ] }, { repo: 'o/x' });
+  const app = {
+    id: 'x', name: 'X', tagline: 't', description: ['d'], features: ['f'], releases: { repo: 'o/x' }, release,
+    platforms: { macos: { requirements: 'macOS 13' }, ios: { requirements: 'iOS 17', testflight: true } },
+  };
+  assert.deepEqual(checkRelease(app), []);
+  const page = appPage({ title: 'T', tagline: 't', domain: 'example.com', owner: 'O', buildId: '1' }, app);
+  assert.match(page, /class="row testflight"/);
+  assert.match(page, /ask the author for a TestFlight invitation/);
+  assert.doesNotMatch(page, /@[a-z0-9-]+\.[a-z]/i, 'no email address on the page');
+  assert.doesNotMatch(page, /data-platform="ios"/, 'the note is not a download row');
+});

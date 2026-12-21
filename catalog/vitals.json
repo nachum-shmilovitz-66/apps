@@ -3,26 +3,50 @@
   "name": "Vitals",
   "order": 40,
   "category": "UtilitiesApplication",
-  "tagline": "Keeps an eye on your Mac's health and helps you fix what slows it down.",
+  "tagline": "Keeps an eye on your computer's and phone's health and helps you fix what slows them down.",
   "description": [
-    "Vitals watches your Mac's CPU, memory, battery, network and disk, and tells you when something needs attention.",
-    "It offers one-click fixes and a safe disk clean-up. It never acts on its own, and never sends what it measures anywhere."
+    "Vitals watches CPU, memory, battery, network and disk, and tells you when something needs attention. It runs on macOS, Windows and Linux, and there is a phone version for Android.",
+    "It offers one-click fixes and a safe disk clean-up. It never acts on its own, and never sends what it measures anywhere. What a system can't tell an app is left out and explained, never faked."
   ],
   "features": [
     "The apps using the most CPU and memory, live and over time; quit them or lower their priority",
-    "Battery and energy: which apps drain it, what keeps the Mac awake, battery health",
+    "Battery and energy: which apps drain it, what keeps the computer awake, battery health",
     "Network speed, connection details and the apps using the network",
-    "Disk clean-up of caches, logs, installers, Xcode data and more, with the risk of each explained",
-    "Findings with one-click fixes, and a menu bar icon",
-    "Health check report (battery, SSD health, cooling) as HTML or Markdown"
+    "Disk clean-up of caches, logs, installers, developer data and more, with the risk of each explained",
+    "Findings with one-click fixes, and an icon in the menu bar or notification area",
+    "Health check report (battery, disk health, cooling) as HTML or Markdown",
+    "On Android: battery, memory, storage, temperature and network, with fixes you tap"
   ],
-  "releases": { "repo": "nachum-shmilovitz-66/vitals-releases" },
+  "releases": {
+    "repo": "nachum-shmilovitz-66/vitals-releases"
+  },
   "platforms": {
     "macos": {
       "requirements": "macOS 12 or later, Apple silicon and Intel",
       "install": [
         "Open the **.pkg** and follow the installer. It is signed and notarized by Apple.",
         "Full Disk Access is optional; Vitals tells you what it adds."
+      ]
+    },
+    "windows": {
+      "requirements": "Windows 10 or 11, x64 or ARM64",
+      "install": [
+        "Run the setup for your processor (**x64** for most PCs, **ARM64** for Snapdragon and similar). No administrator rights are needed to run Vitals.",
+        "If Windows SmartScreen says it protected your PC, choose **More info** ▸ **Run anyway**: the setup isn't code-signed yet."
+      ]
+    },
+    "linux": {
+      "requirements": "x64 or ARM64 with X11 or XWayland (Ubuntu 22.04 or later, Debian 12, Fedora); .deb or AppImage",
+      "install": [
+        "Ubuntu or Debian: `sudo apt install ./Vitals-<version>-linux-amd64.deb` (or `-arm64`).",
+        "Any distribution (x64): make the **AppImage** executable (`chmod +x`) and run it."
+      ]
+    },
+    "android": {
+      "requirements": "Android 10 or later",
+      "install": [
+        "Download the **.apk** on your phone and open it. Android asks once to allow installs from your browser or file manager.",
+        "Updating: install the new version over the old one; your settings stay."
       ]
     }
   }

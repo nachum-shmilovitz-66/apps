@@ -4,9 +4,9 @@
   "order": 50,
   "category": "DeveloperApplication",
   "macosArch": "arm64",
-  "tagline": "A native macOS text and code editor, ported from Notepad++.",
+  "tagline": "A native text and code editor for Mac, iPhone and iPad, ported from Notepad++.",
   "description": [
-    "Inkpad++ is a native Mac text and code editor built on Scintilla, the editing engine Notepad++ uses. It reads Notepad++'s languages, themes and settings files unchanged.",
+    "Inkpad++ is a native Mac text and code editor built on Scintilla, the editing engine Notepad++ uses. It reads Notepad++'s languages, themes and settings files unchanged. A version for iPhone and iPad is in testing.",
     "Inkpad++ is an independent port and is not affiliated with Notepad++ or its author. It is free software under the GPLv3."
   ],
   "features": [
@@ -32,6 +32,10 @@
       "install": [
         "Open the **.pkg**. It is signed but not yet notarized, so macOS may say it can't check it: Control-click the file and choose **Open**, or allow it in System Settings ▸ Privacy & Security ▸ **Open Anyway**."
       ]
+    },
+    "ios": {
+      "requirements": "iPhone and iPad, iOS 17 or later",
+      "testflight": true
     }
   }
 }
