@@ -58,7 +58,9 @@ Current version: **1.2.0** (in `package.json`). First web app of the user; its l
   strata-releases: a release must be published with all its files (one `gh release create` with every file, or
   `--draft`, upload, then publish). Not yet for vitals-releases and inkpad-plus-plus, whose releases add files after
   publishing (#20).
-- Still waiting for DNS (#10): domain verification (TXT record), then HTTPS enforcement.
+- Domain (#10, done 2026-12-21): GoDaddy DNS has `CNAME apps -> nachum-shmilovitz-66.github.io` and the TXT
+  `_github-pages-challenge-nachum-shmilovitz-66`; shmilovitz.com is a verified Pages domain; HTTPS is enforced
+  (Let's Encrypt, renewed by GitHub). If the certificate ever sticks at none, remove the custom domain and add it back.
 
 ## Repos
 - Source + site: https://github.com/nachum-shmilovitz-66/apps (public: GitHub Pages on a free plan needs it).
