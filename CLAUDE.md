@@ -62,6 +62,17 @@ Current version: **1.2.0** (in `package.json`). First web app of the user; its l
   `_github-pages-challenge-nachum-shmilovitz-66`; shmilovitz.com is a verified Pages domain; HTTPS is enforced
   (Let's Encrypt, renewed by GitHub). If the certificate ever sticks at none, remove the custom domain and add it back.
 
+## Cloudflare Pages (move in progress, #29)
+- Project `shmilovitz-apps` (https://shmilovitz-apps.pages.dev), on the account wrangler is signed in to on this Mac.
+  Deploy from the Mac: `GITHUB_TOKEN=$(gh auth token) npm run deploy:cloudflare` (tests, build, `wrangler pages deploy`).
+- `public/_headers` sends the real headers (CSP with frame-ancestors, HSTS, nosniff, X-Frame-Options, Referrer-Policy,
+  Permissions-Policy, COOP/CORP) and noindex on *.pages.dev; a test keeps its CSP equal to `render.mjs`'s `CSP`.
+- Cloudflare redirects `/404.html` to `/404` (308) and serves that page, with status 404, for missing paths.
+- Until the switch is done, apps.shmilovitz.com is still GitHub Pages; the pages.dev copy is refreshed only by hand.
+  Remaining: the user adds the custom domain in Cloudflare, a Pages-only API token as a repo secret, the workflow's deploy
+  job moves to Cloudflare, then the GoDaddy CNAME `apps` points to `shmilovitz-apps.pages.dev`, then GitHub Pages is
+  turned off. Keep the GitHub verification TXT record either way.
+
 ## Repos
 - Source + site: https://github.com/nachum-shmilovitz-66/apps (public: GitHub Pages on a free plan needs it).
 - App release repos: see `releases.repo` in each `catalog/*.json`.
