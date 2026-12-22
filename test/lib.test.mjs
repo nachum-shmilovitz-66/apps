@@ -300,3 +300,14 @@ test('iOS is offered only through TestFlight', () => {
   app.platforms.ios.testflight = true;
   assert.equal(validateApp(app, 'demo.json').id, 'demo');
 });
+
+test('Cloudflare _headers carries the page CSP plus frame-ancestors, and the security headers', async () => {
+  const { readFile } = await import('node:fs/promises');
+  const { CSP } = await import('../src/lib/render.mjs');
+  const headers = await readFile(new URL('../public/_headers', import.meta.url), 'utf8');
+  assert.ok(headers.includes(`Content-Security-Policy: ${CSP}; frame-ancestors 'none'\n`), 'CSP in _headers must match render.mjs');
+  for (const h of ['Strict-Transport-Security:', 'X-Content-Type-Options: nosniff', 'X-Frame-Options: DENY', 'Referrer-Policy:', 'Permissions-Policy:']) {
+    assert.ok(headers.includes(h), h);
+  }
+  assert.match(headers, /https:\/\/:project\.pages\.dev\/\*\n {2}X-Robots-Tag: noindex/);
+});

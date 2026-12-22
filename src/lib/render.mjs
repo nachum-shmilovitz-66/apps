@@ -37,7 +37,7 @@ function jsonLd(data) {
   return raw(`<script type="application/ld+json">${JSON.stringify(data).replace(/</g, '\\u003c')}</script>`);
 }
 
-const CSP =
+export const CSP =
   "default-src 'none'; img-src 'self'; style-src 'self'; script-src 'self'; font-src 'self'; " +
   "base-uri 'none'; form-action 'none'; manifest-src 'self'";
 

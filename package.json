@@ -4,11 +4,14 @@
   "private": true,
   "description": "apps.shmilovitz.com: download pages for every app by Shmilovitz",
   "type": "module",
-  "engines": { "node": ">=20" },
+  "engines": {
+    "node": ">=20"
+  },
   "scripts": {
     "build": "node src/build.mjs",
     "test": "node --test test/*.test.mjs",
     "serve": "node scripts/serve.mjs",
-    "dev": "node src/build.mjs && node scripts/serve.mjs"
+    "dev": "node src/build.mjs && node scripts/serve.mjs",
+    "deploy:cloudflare": "npm test && node src/build.mjs && wrangler pages deploy dist --project-name shmilovitz-apps --branch main"
   }
 }
