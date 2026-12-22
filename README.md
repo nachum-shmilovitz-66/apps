@@ -9,7 +9,7 @@ install notes and the latest release notes. Share `https://apps.shmilovitz.com/<
   and names the GitHub repo whose **releases** hold its installers.
 - `node src/build.mjs` reads every app's latest release from the GitHub API, sorts the files by system and processor,
   and writes a static site to `dist/`. Visitors never call GitHub's API; downloads go straight to GitHub Releases.
-- GitHub Actions (`.github/workflows/deploy.yml`) tests, builds and deploys to GitHub Pages on every push, every
+- GitHub Actions (`.github/workflows/deploy.yml`) tests, builds and deploys to Cloudflare Pages on every push, every
   6 hours, and on demand. A build that can't read a release, or finds a platform with no file, fails and deploys
   nothing, so the live site stays as it was.
 
@@ -34,5 +34,5 @@ gh workflow run deploy.yml                # rebuild the live site now (e.g. righ
 
 ## Domain
 
-`apps.shmilovitz.com` is a CNAME to `nachum-shmilovitz-66.github.io` at the domain's DNS host (GoDaddy). The
+`apps.shmilovitz.com` is a CNAME to `shmilovitz-apps.pages.dev` at the domain's DNS host (GoDaddy). The
 apex `shmilovitz.com` and its email are separate and untouched.
