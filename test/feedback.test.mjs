@@ -60,6 +60,40 @@ test('"How bad is it?" is sent when chosen, and left out otherwise', async () =>
   }
 });
 
+const sendJson = async (env, fields, headers = {}) => {
+  const r = await onRequestPost({ request: post(fields, { headers: { Accept: 'application/json', ...headers } }), env });
+  assert.equal(r.status, 200);
+  assert.match(r.headers.get('Content-Type'), /application\/json/);
+  return r.json();
+};
+
+test('the id and the time it was written are passed on when they are well formed', async () => {
+  const id = '0123456789abcdef'.repeat(2);
+  const { env, state } = setup();
+  await sendJson(env, { ...good, id, written: '2026-12-23 14:05 +02:00' });
+  assert.equal(state.sent[0].body.id, id);
+  assert.match(state.sent[0].body.body, /\nWritten: 2026-12-23 14:05 \+02:00\n\nIt does not start$/);
+  for (const bad of [{}, { id: id.toUpperCase(), written: 'now' }, { id: id + '0', written: '2026-12-23 14:05 +02:00\nX: y' }]) {
+    await sendJson(env, { ...good, ...bad });
+    const { body } = state.sent.at(-1);
+    assert.equal('id' in body, false);
+    assert.doesNotMatch(body.body, /Written/);
+  }
+});
+
+test('the script gets JSON that says whether to try again', async () => {
+  assert.deepEqual(await sendJson(setup().env, good), { ok: true, message: 'Sent.' });
+  assert.equal((await sendJson(setup({ answer: { ok: false, message: 'busy', retry: true } }).env, good)).retry, true);
+  assert.equal((await sendJson(setup({ answer: new Error('down') }).env, good)).retry, true);
+  assert.equal((await sendJson(setup({ answer: {} }).env, good)).retry, true, 'an answer that says nothing is not final');
+  assert.equal((await sendJson(setup({ n: PER_DAY }).env, good)).retry, true, 'the daily cap passes');
+  for (const said of [await sendJson(setup({ answer: { ok: false, message: 'unknown app' } }).env, good),
+    await sendJson(setup().env, { ...good, message: ' ' }), await sendJson(setup().env, good, { Origin: 'https://evil.example' })]) {
+    assert.equal(said.ok, false);
+    assert.equal('retry' in said, false);
+  }
+});
+
 test('other origins, a missing origin and other content types are refused', async () => {
   const { env, state } = setup();
   const noOrigin = post(good);

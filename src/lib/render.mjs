@@ -41,7 +41,7 @@ function jsonLd(data) {
 
 export const CSP =
   "default-src 'none'; img-src 'self'; style-src 'self'; script-src 'self'; font-src 'self'; " +
-  "base-uri 'none'; form-action 'self'; manifest-src 'self'";
+  "connect-src 'self'; base-uri 'none'; form-action 'self'; manifest-src 'self'";
 
 export function layout(site, { title, description, path, image, body, extraHead = '' }) {
   const url = absolute(site, path);
@@ -311,10 +311,18 @@ export function feedbackPage(site, apps) {
     <input id="website" name="website" type="text" tabindex="-1" autocomplete="off">
   </div>
   <button class="button prominent" type="submit">Send</button>
+  <p class="form-status" role="status" data-status></p>
   <p class="secondary small">Only the author reads this. It holds what you write here and your browser's name and system, and is
-  deleted after 12 months at the latest. Please don't include passwords.</p>
-</form>`;
-  return layout(site, { title: `Send feedback · ${site.title}`, description: `Write to the author of ${site.title}.`, path: '/feedback/', image: '/og-image.png', body: String(body) });
+  deleted after 12 months at the latest. Please don't include passwords.
+  A message that can't be sent is saved in this browser, with your email if you gave it, and tried again while this page is open.
+  After 14 days it is no longer sent, and it is deleted the next time you open this page.</p>
+</form>
+<section class="card outbox" data-outbox hidden>
+  <h2>Not sent yet</h2>
+  <ul data-rows></ul>
+</section>`;
+  return layout(site, { title: `Send feedback · ${site.title}`, description: `Write to the author of ${site.title}.`, path: '/feedback/', image: '/og-image.png', body: String(body),
+    extraHead: `<script src="/assets/feedback.js?v=${escape(site.buildId)}" type="module"></script>` });
 }
 
 const NOINDEX = '<meta name="robots" content="noindex">';

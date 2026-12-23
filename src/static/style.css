@@ -122,6 +122,7 @@ h1 { font-size: 30px; line-height: 1.2; margin: 0 0 8px; letter-spacing: -0.01em
 
 .button { display: inline-flex; align-items: center; gap: 6px; font: inherit; font-size: 13px; font-weight: 500; padding: 5px 12px; border-radius: var(--radius-row); border: 1px solid var(--card-border); background: var(--content); color: var(--text); white-space: nowrap; cursor: pointer; }
 .button:hover { text-decoration: none; border-color: var(--divider); background: var(--toolbar); }
+.button:disabled { opacity: 0.5; cursor: default; }
 .button .glyph { width: 16px; height: 16px; }
 .button.prominent { background: var(--accent); border-color: var(--accent); color: var(--on-accent); font-size: 15px; padding: 9px 18px; border-radius: 8px; }
 .button.prominent:hover { background: var(--accent-hover); border-color: var(--accent-hover); }
@@ -188,6 +189,15 @@ h1 { font-size: 30px; line-height: 1.2; margin: 0 0 8px; letter-spacing: -0.01em
 @media (max-width: 420px) { .choices { gap: 6px; } .choice span { padding: 6px 9px; } }
 /* Only for a problem or an idea; the function drops the answer for these topics too. */
 .form:has(#topic option:is([value="testflight"], [value="other"]):checked) .impact { display: none; }
+.form-status { margin: 10px 0 0; font-size: 14px; font-weight: 500; }
+.form-status:empty { display: none; }
+.outbox { max-width: 640px; margin-top: 16px; padding: 14px 20px; }
+.outbox h2 { margin: 0 0 4px; font-size: 15px; }
+.outbox ul { list-style: none; margin: 0; padding: 0; }
+.outbox li { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 10px 0; }
+.outbox li + li { border-top: 1px solid var(--separator); }
+.outbox-text { flex: 1 1 260px; min-width: 0; }
+.outbox-title { font-size: 14px; font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .trap { position: absolute; left: -9999px; width: 1px; height: 1px; overflow: hidden; }
 .testflight .row-sub { font-family: var(--font); font-size: 13px; color: var(--secondary); white-space: normal; }
 

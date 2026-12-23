@@ -1,5 +1,6 @@
 // POST /api/feedback: takes the form on /feedback/ and passes it to the feedback service (Worker "app-feedback")
-// over a service binding. Answers with a redirect to a static page, so the form works without JavaScript.
+// over a service binding. Answers with a redirect to a static page, so the form works without JavaScript; the page's
+// script (src/static/feedback.js) asks for JSON instead: { ok, message, retry }, where retry means "send it again later".
 // Nothing here logs the message, the email or the visitor's address.
 
 const MAX_REQUEST = 64 * 1024;
@@ -12,10 +13,18 @@ export const TOPICS = { install: 'Installing', problem: 'Problem', idea: 'Idea',
 export const IMPACTS = { blocked: "Can't work", annoying: 'Annoying', idea: 'Just an idea' };
 const WITH_IMPACT = ['install', 'problem', 'idea']; // style.css hides the choice for the other topics
 
-const go = (page) =>
-  new Response(null, { status: 303, headers: { Location: page, 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff' } });
-const SENT = '/feedback/sent/';
-const FAILED = '/feedback/failed/';
+const ID = /^[0-9a-f]{32}$/;
+const WRITTEN = /^\d{4}-\d\d-\d\d \d\d:\d\d [+-]\d\d:\d\d$/;
+
+const HEADERS = { 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff' };
+const SENT = { ok: true, message: 'Sent.' };
+const REFUSED = { ok: false, message: 'It could not be accepted. Check the message and the email address.' };
+const LATER = { ok: false, message: 'It could not be sent right now.', retry: true };
+
+function answerWith(request, result) {
+  if (/\bapplication\/json\b/i.test(request.headers.get('Accept') ?? '')) return Response.json(result, { headers: HEADERS });
+  return new Response(null, { status: 303, headers: { ...HEADERS, Location: result.ok ? '/feedback/sent/' : '/feedback/failed/' } });
+}
 
 /** The body as text, or null past the limit, whatever Content-Length says. */
 async function readBody(request) {
@@ -44,25 +53,34 @@ export function parseForm(text) {
   if (!message || message.length > MAX_MESSAGE) return null;
   if (email && (email.length > 100 || !EMAIL.test(email))) return null;
   const impact = WITH_IMPACT.includes(topic) && Object.hasOwn(IMPACTS, get('impact')) ? get('impact') : undefined;
-  return { app: app || 'The site', topic: TOPICS[topic], impact, message, email, trapped: get('website') !== '' };
+  // The report's own id, the same on every try, so one whose answer got lost is kept once; and when it was written, if it
+  // is sent later. Both come from the script, and a wrong one is left out.
+  const id = ID.test(get('id')) ? get('id') : undefined;
+  const written = WRITTEN.test(get('written')) ? get('written') : undefined;
+  return { app: app || 'The site', topic: TOPICS[topic], impact, message, email, id, written, trapped: get('website') !== '' };
 }
 
 export async function onRequestPost({ request, env }) {
+  return answerWith(request, await handle(request, env));
+}
+
+async function handle(request, env) {
+  let result = LATER;
   let reserved = null;
   try {
     // Browsers always send Origin with a form POST; another site's form, or none at all, is refused.
-    if (request.headers.get('Origin') !== new URL(request.url).origin) return go(FAILED);
-    if (!/^application\/x-www-form-urlencoded\b/i.test(request.headers.get('Content-Type') ?? '')) return go(FAILED);
+    if (request.headers.get('Origin') !== new URL(request.url).origin) return REFUSED;
+    if (!/^application\/x-www-form-urlencoded\b/i.test(request.headers.get('Content-Type') ?? '')) return REFUSED;
     const text = await readBody(request);
     const form = text === null ? null : parseForm(text);
-    if (!form) return go(FAILED);
-    if (form.trapped) return go(SENT); // a bot filled the hidden field: let it believe it worked
+    if (!form) return REFUSED;
+    if (form.trapped) return SENT; // a bot filled the hidden field: let it believe it worked
 
     const day = Math.floor(Date.now() / DAY);
     const counted = await env.DB.prepare(
       'INSERT INTO counters (day, n) VALUES (?1, 1) ON CONFLICT (day) DO UPDATE SET n = n + 1 WHERE n < ?2 RETURNING n',
     ).bind(day, PER_DAY).first();
-    if (!counted) return go(FAILED);
+    if (!counted) return LATER;
     reserved = day;
 
     const browser = (request.headers.get('User-Agent') ?? '').replace(/[^\x20-\x7e]+/g, ' ').slice(0, 300);
@@ -77,12 +95,15 @@ export async function onRequestPost({ request, env }) {
         key: env.FEEDBACK_KEY,
         app: 'Apps site',
         subject: `Apps site feedback: ${form.app}, ${form.topic}`,
-        body: `App: ${form.app}\nTopic: ${form.topic}\nBrowser: ${browser}\n\n${form.message}`,
+        body: `App: ${form.app}\nTopic: ${form.topic}\nBrowser: ${browser}${form.written ? `\nWritten: ${form.written}` : ''}\n\n${form.message}`,
         contact: form.email,
-        impact: form.impact, // left out of the JSON when undefined
+        impact: form.impact, // this and id are left out of the JSON when undefined
+        id: form.id,
       }),
     });
-    if ((await answer.json()).ok === true) return go(SENT);
+    const said = await answer.json();
+    if (said.ok === true) return SENT;
+    if (said.ok === false && said.retry !== true) result = REFUSED;
   } catch (err) {
     console.error('feedback failed: ' + (err && err.name)); // the name only: a message could quote the request
   }
@@ -92,5 +113,5 @@ export async function onRequestPost({ request, env }) {
       await env.DB.prepare('UPDATE counters SET n = n - 1 WHERE day = ?1 AND n > 0').bind(reserved).run();
     } catch { /* the cap is only a little stricter today */ }
   }
-  return go(FAILED);
+  return result;
 }
