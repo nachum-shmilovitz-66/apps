@@ -3,6 +3,7 @@
 import { html, raw, escape, safeUrl } from './html.mjs';
 import { groupByPlatform, formatSize, PLATFORMS } from './assets.mjs';
 import { renderMarkdown } from './markdown.mjs';
+import { MAX_MESSAGE, TOPICS } from '../../functions/api/feedback.mjs';
 
 // Stroked 24x24 line icons (RDPilot style: stroke 1.7, round caps). No brand logos.
 const GLYPHS = {
@@ -12,6 +13,7 @@ const GLYPHS = {
   shield: 'M12 3.5 5 6v5.5c0 4.2 3 7.6 7 9 4-1.4 7-4.8 7-9V6zM9 12l2.2 2.2L15.5 10',
   grid: 'M5.5 4.5h4a1 1 0 0 1 1 1v4a1 1 0 0 1-1 1h-4a1 1 0 0 1-1-1v-4a1 1 0 0 1 1-1zM14.5 4.5h4a1 1 0 0 1 1 1v4a1 1 0 0 1-1 1h-4a1 1 0 0 1-1-1v-4a1 1 0 0 1 1-1zM5.5 13.5h4a1 1 0 0 1 1 1v4a1 1 0 0 1-1 1h-4a1 1 0 0 1-1-1v-4a1 1 0 0 1 1-1zM14.5 13.5h4a1 1 0 0 1 1 1v4a1 1 0 0 1-1 1h-4a1 1 0 0 1-1-1v-4a1 1 0 0 1 1-1z',
   check: 'M5 12.5 10 17.5 19 7',
+  message: 'M5.5 5h13a1.5 1.5 0 0 1 1.5 1.5v8a1.5 1.5 0 0 1-1.5 1.5H11l-4.5 3.5V16h-1A1.5 1.5 0 0 1 4 14.5v-8A1.5 1.5 0 0 1 5.5 5zM8 9h8M8 12h5',
   info: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 11v5.5M12 7.6v.1',
 };
 
@@ -39,7 +41,7 @@ function jsonLd(data) {
 
 export const CSP =
   "default-src 'none'; img-src 'self'; style-src 'self'; script-src 'self'; font-src 'self'; " +
-  "base-uri 'none'; form-action 'none'; manifest-src 'self'";
+  "base-uri 'none'; form-action 'self'; manifest-src 'self'";
 
 export function layout(site, { title, description, path, image, body, extraHead = '' }) {
   const url = absolute(site, path);
@@ -84,6 +86,8 @@ ${raw(body)}
     <span>© ${new Date().getUTCFullYear()} ${site.owner}</span>
     <span class="dot" aria-hidden="true">·</span>
     <span>Installers are downloaded from GitHub Releases.</span>
+    <span class="dot" aria-hidden="true">·</span>
+    <a href="/feedback/">Send feedback</a>
     ${site.footerLinks?.length ? html`<span class="dot" aria-hidden="true">·</span>${site.footerLinks.map((l) => html`<a href="${safeUrl(l.url)}" rel="noopener">${l.label}</a> `)}` : ''}
   </div>
 </footer>
@@ -203,7 +207,7 @@ ${app.screenshots?.length
     <div class="card list"><div class="row testflight">
       <div class="row-text">
         <span class="row-title">In testing on TestFlight</span>
-        <span class="row-sub">To try ${app.name} on your iPhone or iPad, ask the author for a TestFlight invitation.</span>
+        <span class="row-sub">To try ${app.name} on your iPhone or iPad, <a href="${feedbackLink(app, 'testflight')}">ask the author for a TestFlight invitation</a>.</span>
       </div>
     </div></div>
   </div>`,
@@ -211,6 +215,7 @@ ${app.screenshots?.length
   <p class="secondary small links-line">
     ${checksums ? html`<a href="${safeUrl(checksums.url)}" rel="noopener">${glyph('shield')}<span>SHA-256 checksums</span></a>` : ''}
     <a href="${safeUrl(releasesUrl)}" rel="noopener">${glyph('external')}<span>All versions on GitHub</span></a>
+    <a href="${feedbackLink(app, 'install')}">${glyph('message')}<span>Problem installing?</span></a>
     ${(app.links ?? []).map((l) => html`<a href="${safeUrl(l.url)}" rel="noopener">${glyph('external')}<span>${l.label}</span></a>`)}
   </p>
 </section>
@@ -262,6 +267,75 @@ function renderInline(line) {
   return renderMarkdown(line, { dropSections: [], skipHeadings: [], dropLabels: [] }).replace(/^<p>|<\/p>$/g, '');
 }
 
+function feedbackLink(app, topic) {
+  return `/feedback/?${new URLSearchParams({ app: app.name, topic })}`;
+}
+
+export function feedbackPage(site, apps) {
+  const body = html`
+<a class="back" href="/">${glyph('back')}<span>All apps</span></a>
+<section class="page-head">
+  <h1>Send feedback</h1>
+  <p class="lead">Trouble installing, a problem, an idea, or a TestFlight invitation: write to the author here.</p>
+</section>
+<form class="card form" method="post" action="/api/feedback" data-feedback>
+  <div class="field">
+    <label for="app">App</label>
+    <select id="app" name="app">
+      <option value="">The site, or no app in particular</option>
+      ${apps.map((a) => html`<option value="${a.name}">${a.name}</option>`)}
+    </select>
+  </div>
+  <div class="field">
+    <label for="topic">About</label>
+    <select id="topic" name="topic">
+      ${Object.entries(TOPICS).map(([value, label]) => html`<option value="${value}">${label}</option>`)}
+    </select>
+  </div>
+  <div class="field">
+    <label for="message">Message</label>
+    <textarea id="message" name="message" rows="7" maxlength="${MAX_MESSAGE}" required></textarea>
+  </div>
+  <div class="field">
+    <label for="email">Your email <span class="secondary">(optional, only for a reply; needed for TestFlight)</span></label>
+    <input id="email" name="email" type="email" maxlength="100" autocomplete="email">
+  </div>
+  <div class="trap" aria-hidden="true">
+    <label for="website">Leave this empty</label>
+    <input id="website" name="website" type="text" tabindex="-1" autocomplete="off">
+  </div>
+  <button class="button prominent" type="submit">Send</button>
+  <p class="secondary small">Only the author reads this. It holds what you write here and your browser's name and system, and is
+  deleted after 12 months at the latest. Please don't include passwords.</p>
+</form>`;
+  return layout(site, { title: `Send feedback · ${site.title}`, description: `Write to the author of ${site.title}.`, path: '/feedback/', image: '/og-image.png', body: String(body) });
+}
+
+const NOINDEX = '<meta name="robots" content="noindex">';
+
+export function feedbackSentPage(site) {
+  const body = html`
+<section class="empty-state">
+  ${glyph('check', 'glyph empty-glyph')}
+  <h1>Thank you, it was sent</h1>
+  <p class="secondary">If you left your email, you may get a reply there.</p>
+  <a class="button prominent" href="/">See all apps</a>
+</section>`;
+  return layout(site, { title: `Feedback sent · ${site.title}`, description: site.tagline, path: '/feedback/sent/', image: '/og-image.png', body: String(body), extraHead: NOINDEX });
+}
+
+export function feedbackFailedPage(site) {
+  const body = html`
+<section class="empty-state">
+  ${glyph('info', 'glyph empty-glyph')}
+  <h1>Your feedback was not sent</h1>
+  <p class="secondary">Go back in your browser: your text should still be there. Check the message and the email address, and try again.
+  If it fails again, too many messages may have come in; try later.</p>
+  <a class="button" href="/feedback/">Open the form again</a>
+</section>`;
+  return layout(site, { title: `Feedback not sent · ${site.title}`, description: site.tagline, path: '/feedback/failed/', image: '/og-image.png', body: String(body), extraHead: NOINDEX });
+}
+
 export function notFoundPage(site) {
   const body = html`
 <section class="empty-state">
@@ -274,7 +348,7 @@ export function notFoundPage(site) {
 }
 
 export function sitemap(site, apps) {
-  const urls = ['/', ...apps.map((a) => `/${a.id}/`)];
+  const urls = ['/', ...apps.map((a) => `/${a.id}/`), '/feedback/'];
   return `<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
 ${urls.map((u) => `  <url><loc>${escape(absolute(site, u))}</loc></url>`).join('\n')}

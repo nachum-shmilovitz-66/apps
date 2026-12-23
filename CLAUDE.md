@@ -2,7 +2,7 @@
 
 Static download site for all of the user's apps. Plain Node (20+, no npm dependencies) generates HTML from
 `catalog/*.json` plus each app's latest GitHub release, and GitHub Actions deploys it to Cloudflare Pages.
-Current version: **1.2.0** (in `package.json`). First web app of the user; its lessons are in
+Current version: **1.3.0** (in `package.json`). First web app of the user; its lessons are in
 `~/claude/wisdom/web-app-handover.md`.
 
 ## Rules
@@ -32,6 +32,7 @@ Current version: **1.2.0** (in `package.json`). First web app of the user; its l
 - `catalog/<id>.json` — one app each; validated by `src/lib/catalog.mjs` (the build fails on mistakes).
 - `src/build.mjs` — the build; `src/lib/` — assets (file name → platform/arch), releases (GitHub API),
   markdown (safe subset), render (templates), html (escaping).
+- `functions/api/feedback.mjs` — the one server function; `wrangler.toml` — its bindings; `migrations/` — its database.
 - `src/static/` — `style.css`, `site.js` (copied to `/assets/`). `public/` — copied to the site root.
 - `assets/icons/`, `assets/screens/` — committed images. `design/` — source SVGs.
 
@@ -44,7 +45,7 @@ Current version: **1.2.0** (in `package.json`). First web app of the user; its l
   can match the same characters), and notes are cut at `MAX_NOTES`. A backtracking regex once let a 7 KB heading stall
   the build past its timeout (#16); the timing test in `test/lib.test.mjs` guards it.
 - iOS apps are TestFlight-only: a catalog `ios` platform must set `"testflight": true`; it needs no download and the page
-  says to ask the author for an invitation. Never put an email or other contact details on the site.
+  says to ask the author for an invitation (a link to `/feedback/`). Never put an email or other contact details on the site.
 - The CSP is sent twice: as a header (`public/_headers`) and as a `<meta>` tag. Change both together.
 
 ## GitHub settings (security test, 2026-12-20, #19)
@@ -55,6 +56,19 @@ Current version: **1.2.0** (in `package.json`). First web app of the user; its l
   strata-releases: a release must be published with all its files (one `gh release create` with every file, or
   `--draft`, upload, then publish). Not yet for vitals-releases and inkpad-plus-plus, whose releases add files after
   publishing (#20).
+
+## Feedback (#30)
+- `/feedback/` posts to the Pages Function `/api/feedback`, which passes the report to the Worker `app-feedback` (Beacon repo,
+  `docs/cloud.md`) over the service binding `FEEDBACK`. Beacon shows it as the app "Apps site". No JavaScript needed: the
+  function answers with a redirect to `/feedback/sent/` or `/feedback/failed/`.
+- It must send the visitor's `CF-Connecting-IP` (the service's limit of 10 an hour is per address) and no `Origin` (refused).
+- Limits here: same origin only, 64 KB, 5000 characters, a trap field, and 100 reports a day for the whole site, counted in
+  D1 `apps-site` (a number per day, no visitor data), so spam can't use up the service's daily limit for every app.
+- The secret `FEEDBACK_KEY` is set in the Pages project (production and preview), not in the repo.
+- `_routes.json` (written by the build) runs the function for `/api/feedback` only. `npm run dev` doesn't run it: test on a
+  preview with `wrangler pages deploy dist --branch feedback-test`. A send there is a real report in Beacon, and the function
+  needs some seconds after a deploy before it answers.
+- A new migration: `CI=1 wrangler d1 migrations apply apps-site --remote`.
 
 ## Cloudflare Pages (hosting, #29)
 - Project `shmilovitz-apps` (https://shmilovitz-apps.pages.dev), on the account wrangler is signed in to on this Mac.

@@ -13,6 +13,8 @@ install notes and the latest release notes. Share `https://apps.shmilovitz.com/<
   6 hours, and on demand. A build that can't read a release, or finds a platform with no file, fails and deploys
   nothing, so the live site stays as it was.
 
+- `/feedback/` is a form; a small Cloudflare Pages Function (`functions/api/feedback.mjs`) passes it to the feedback service.
+
 No dependencies: Node 20+ only.
 
 ## Commands

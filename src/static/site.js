@@ -98,6 +98,19 @@
     bar.hidden = false;
   }
 
+  // "Problem installing?" and the TestFlight note link here with the app and topic to choose.
+  function setupFeedback() {
+    var form = document.querySelector('[data-feedback]');
+    if (!form || !window.URLSearchParams) return;
+    var asked = new URLSearchParams(location.search);
+    ['app', 'topic'].forEach(function (name) {
+      var select = form.elements[name];
+      for (var i = 0; i < select.options.length; i++) {
+        if (select.options[i].value && select.options[i].value === asked.get(name)) select.selectedIndex = i;
+      }
+    });
+  }
+
   function start() {
     var sys = detect();
     var data = navigator.userAgentData;
@@ -110,6 +123,7 @@
       setupPrimary(sys);
     }
     setupFilters();
+    setupFeedback();
   }
 
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start);

@@ -59,7 +59,7 @@ test('build writes every page, CNAME, sitemap and assets', async (t) => {
     }
   }
   const sitemap = await readFile(path.join(out, 'sitemap.xml'), 'utf8');
-  assert.equal((sitemap.match(/<loc>/g) ?? []).length, apps.length + 1);
+  assert.equal((sitemap.match(/<loc>/g) ?? []).length, apps.length + 2);
 });
 
 test('build fails when GitHub fails, so a broken site is never deployed', async () => {

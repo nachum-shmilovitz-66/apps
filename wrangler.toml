@@ -1,0 +1,16 @@
+# Cloudflare Pages: the site (dist/) and the feedback function (functions/). See CLAUDE.md, "Feedback".
+name = "shmilovitz-apps"
+pages_build_output_dir = "dist"
+compatibility_date = "2025-06-01"
+
+# The feedback service Beacon reads (Beacon repo, cloud/), called inside Cloudflare.
+[[services]]
+binding = "FEEDBACK"
+service = "app-feedback"
+
+# Only a count of reports per day.
+[[d1_databases]]
+binding = "DB"
+database_name = "apps-site"
+database_id = "c4ee0679-b2b0-4555-9290-c0de83e28400"
+migrations_dir = "migrations"

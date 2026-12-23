@@ -13,7 +13,7 @@ import os from 'node:os';
 import { fileURLToPath } from 'node:url';
 import { loadCatalog, loadSite } from './lib/catalog.mjs';
 import { fetchLatestRelease, fetchRecentReleases } from './lib/releases.mjs';
-import { homePage, appPage, notFoundPage, sitemap } from './lib/render.mjs';
+import { homePage, appPage, notFoundPage, sitemap, feedbackPage, feedbackSentPage, feedbackFailedPage } from './lib/render.mjs';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 
@@ -97,6 +97,12 @@ export async function build({ out = path.join(root, 'dist'), token = process.env
     await mkdir(path.join(out, app.id), { recursive: true });
     await writeFile(path.join(out, app.id, 'index.html'), appPage(site, app));
   }
+  for (const [dir, page] of [['feedback', feedbackPage(site, apps)], ['feedback/sent', feedbackSentPage(site)], ['feedback/failed', feedbackFailedPage(site)]]) {
+    await mkdir(path.join(out, dir), { recursive: true });
+    await writeFile(path.join(out, dir, 'index.html'), page);
+  }
+  // Only this path runs the function; every page and file stays a free static request.
+  await writeFile(path.join(out, '_routes.json'), '{"version":1,"include":["/api/feedback"],"exclude":[]}\n');
   await writeFile(path.join(out, 'sitemap.xml'), sitemap(site, apps));
   await writeFile(path.join(out, 'robots.txt'), `User-agent: *\nAllow: /\nSitemap: https://${site.domain}/sitemap.xml\n`);
   await writeFile(path.join(out, 'CNAME'), `${site.domain}\n`);
