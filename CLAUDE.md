@@ -2,7 +2,7 @@
 
 Static download site for all of the user's apps. Plain Node (20+, no npm dependencies) generates HTML from
 `catalog/*.json` plus each app's latest GitHub release, and GitHub Actions deploys it to Cloudflare Pages.
-Current version: **1.3.0** (in `package.json`). First web app of the user; its lessons are in
+Current version: **1.4.0** (in `package.json`). First web app of the user; its lessons are in
 `~/claude/wisdom/web-app-handover.md`.
 
 ## Rules
@@ -64,6 +64,8 @@ Current version: **1.3.0** (in `package.json`). First web app of the user; its l
 - It must send the visitor's `CF-Connecting-IP` (the service's limit of 10 an hour is per address) and no `Origin` (refused).
 - Limits here: same origin only, 64 KB, 5000 characters, a trap field, and 100 reports a day for the whole site, counted in
   D1 `apps-site` (a number per day, no visitor data), so spam can't use up the service's daily limit for every app.
+- "How bad is it?" is sent as `impact`, only for the topics in `WITH_IMPACT`; `style.css` hides it for the others: change both.
+- Every test send lands in the user's real list in Beacon: use the unit tests, and send live only when it can't be avoided.
 - The secret `FEEDBACK_KEY` is set in the Pages project (production and preview), not in the repo.
 - `_routes.json` (written by the build) runs the function for `/api/feedback` only. `npm run dev` doesn't run it: test on a
   preview with `wrangler pages deploy dist --branch feedback-test`. A send there is a real report in Beacon, and the function

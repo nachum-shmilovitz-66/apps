@@ -3,7 +3,7 @@
 import { html, raw, escape, safeUrl } from './html.mjs';
 import { groupByPlatform, formatSize, PLATFORMS } from './assets.mjs';
 import { renderMarkdown } from './markdown.mjs';
-import { MAX_MESSAGE, TOPICS } from '../../functions/api/feedback.mjs';
+import { IMPACTS, MAX_MESSAGE, TOPICS } from '../../functions/api/feedback.mjs';
 
 // Stroked 24x24 line icons (RDPilot style: stroke 1.7, round caps). No brand logos.
 const GLYPHS = {
@@ -296,6 +296,12 @@ export function feedbackPage(site, apps) {
     <label for="message">Message</label>
     <textarea id="message" name="message" rows="7" maxlength="${MAX_MESSAGE}" required></textarea>
   </div>
+  <fieldset class="field impact">
+    <legend>How bad is it? <span class="secondary">(optional)</span></legend>
+    <div class="choices">
+      ${Object.entries(IMPACTS).map(([value, label]) => html`<label class="choice"><input type="radio" name="impact" value="${value}"><span>${label}</span></label>`)}
+    </div>
+  </fieldset>
   <div class="field">
     <label for="email">Your email <span class="secondary">(optional, only for a reply; needed for TestFlight)</span></label>
     <input id="email" name="email" type="email" maxlength="100" autocomplete="email">

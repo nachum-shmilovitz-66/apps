@@ -50,6 +50,16 @@ test('a good report goes to the service with the visitor address, and lands on t
   assert.equal(state.n, 1);
 });
 
+test('"How bad is it?" is sent when chosen, and left out otherwise', async () => {
+  for (const [fields, want] of [[{ impact: 'blocked' }, 'blocked'], [{ impact: 'idea', topic: 'idea' }, 'idea'], [{ topic: 'problem', impact: 'annoying' }, 'annoying'],
+    [{}, undefined], [{ impact: 'constructor' }, undefined], [{ impact: 'blocked', topic: 'testflight' }, undefined], [{ impact: 'blocked', topic: 'other' }, undefined]]) {
+    const { env, state } = setup();
+    assert.equal(await send(env, post({ ...good, ...fields })), '/feedback/sent/');
+    assert.equal(state.sent[0].body.impact, want, JSON.stringify(fields));
+    assert.equal('impact' in state.sent[0].body, want !== undefined);
+  }
+});
+
 test('other origins, a missing origin and other content types are refused', async () => {
   const { env, state } = setup();
   const noOrigin = post(good);
@@ -105,6 +115,8 @@ test('the form works without JavaScript, matches the function, and shows no cont
   assert.match(page, /<form [^>]*method="post" action="\/api\/feedback"/);
   assert.match(page, /value="A&amp;B &quot;x&quot;"/);
   for (const name of ['app', 'topic', 'message', 'email', 'website']) assert.ok(page.includes(`name="${name}"`), name);
+  assert.equal((page.match(/type="radio" name="impact"/g) ?? []).length, 3);
+  assert.doesNotMatch(page, /checked/, 'nothing is chosen at first');
   assert.doesNotMatch(page, /[a-z0-9]@[a-z0-9-]+\.[a-z]/i);
   for (const p of [feedbackSentPage(site), feedbackFailedPage(site)]) assert.match(p, /name="robots" content="noindex"/);
 });

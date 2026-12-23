@@ -109,6 +109,16 @@
         if (select.options[i].value && select.options[i].value === asked.get(name)) select.selectedIndex = i;
       }
     });
+    // A second click (or Space) on the chosen answer clears it.
+    var chosen = form.querySelector('input[name=impact]:checked');
+    Array.prototype.forEach.call(form.querySelectorAll('input[name=impact]'), function (radio) {
+      radio.addEventListener('click', function () {
+        if (chosen === radio) { radio.checked = false; chosen = null; } else chosen = radio;
+      });
+      radio.addEventListener('keydown', function (e) {
+        if (e.key === ' ' && radio.checked) { e.preventDefault(); radio.checked = false; chosen = null; }
+      });
+    });
   }
 
   function start() {

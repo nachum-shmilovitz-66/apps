@@ -176,6 +176,18 @@ h1 { font-size: 30px; line-height: 1.2; margin: 0 0 8px; letter-spacing: -0.01em
 .field label .secondary { font-weight: 400; }
 .field input, .field select, .field textarea { width: 100%; font: inherit; color: var(--text); background: var(--content); border: 1px solid var(--divider); border-radius: var(--radius-row); padding: 7px 10px; }
 .field textarea { resize: vertical; }
+.impact { border: 0; padding: 0; margin: 0 0 14px; min-width: 0; }
+.impact legend { font-size: 13px; font-weight: 500; padding: 0; margin-bottom: 4px; }
+.impact legend .secondary { font-weight: 400; }
+.choices { display: flex; flex-wrap: wrap; gap: 8px; }
+.field .choice { position: relative; margin: 0; cursor: pointer; }
+.field .choice input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+.choice span { display: block; padding: 6px 14px; border: 1px solid var(--divider); border-radius: var(--radius-row); background: var(--content); }
+.choice input:checked + span { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
+.choice input:focus-visible + span { outline: 3px solid color-mix(in srgb, var(--accent) 55%, transparent); outline-offset: 2px; }
+@media (max-width: 420px) { .choices { gap: 6px; } .choice span { padding: 6px 9px; } }
+/* Only for a problem or an idea; the function drops the answer for these topics too. */
+.form:has(#topic option:is([value="testflight"], [value="other"]):checked) .impact { display: none; }
 .trap { position: absolute; left: -9999px; width: 1px; height: 1px; overflow: hidden; }
 .testflight .row-sub { font-family: var(--font); font-size: 13px; color: var(--secondary); white-space: normal; }
 

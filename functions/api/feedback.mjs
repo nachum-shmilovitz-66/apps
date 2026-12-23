@@ -9,6 +9,8 @@ const DAY = 86_400_000;
 const APP = /^[A-Za-z0-9][A-Za-z0-9 +._-]{0,39}$/;
 const EMAIL = /^[^\s@<>"',;:()[\]\\]+@[A-Za-z0-9-]+(\.[A-Za-z0-9-]+)+$/;
 export const TOPICS = { install: 'Installing', problem: 'Problem', idea: 'Idea', testflight: 'TestFlight invitation', other: 'Other' };
+export const IMPACTS = { blocked: "Can't work", annoying: 'Annoying', idea: 'Just an idea' };
+const WITH_IMPACT = ['install', 'problem', 'idea']; // style.css hides the choice for the other topics
 
 const go = (page) =>
   new Response(null, { status: 303, headers: { Location: page, 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff' } });
@@ -41,7 +43,8 @@ export function parseForm(text) {
   if (!Object.hasOwn(TOPICS, topic)) return null;
   if (!message || message.length > MAX_MESSAGE) return null;
   if (email && (email.length > 100 || !EMAIL.test(email))) return null;
-  return { app: app || 'The site', topic: TOPICS[topic], message, email, trapped: get('website') !== '' };
+  const impact = WITH_IMPACT.includes(topic) && Object.hasOwn(IMPACTS, get('impact')) ? get('impact') : undefined;
+  return { app: app || 'The site', topic: TOPICS[topic], impact, message, email, trapped: get('website') !== '' };
 }
 
 export async function onRequestPost({ request, env }) {
@@ -76,6 +79,7 @@ export async function onRequestPost({ request, env }) {
         subject: `Apps site feedback: ${form.app}, ${form.topic}`,
         body: `App: ${form.app}\nTopic: ${form.topic}\nBrowser: ${browser}\n\n${form.message}`,
         contact: form.email,
+        impact: form.impact, // left out of the JSON when undefined
       }),
     });
     if ((await answer.json()).ok === true) return go(SENT);
