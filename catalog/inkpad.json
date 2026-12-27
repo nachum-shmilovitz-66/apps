@@ -4,9 +4,9 @@
   "order": 50,
   "category": "DeveloperApplication",
   "macosArch": "arm64",
-  "tagline": "A native text and code editor for Mac, iPhone and iPad, ported from Notepad++.",
+  "tagline": "A native text and code editor for Mac, Linux, Android, iPhone and iPad, ported from Notepad++.",
   "description": [
-    "Inkpad++ is a native Mac text and code editor built on Scintilla, the editing engine Notepad++ uses. It reads Notepad++'s languages, themes and settings files unchanged. A version for iPhone and iPad is in testing.",
+    "Inkpad++ is a native text and code editor built on Scintilla, the editing engine Notepad++ uses. It reads Notepad++'s languages, themes and settings files unchanged. It runs on macOS, Linux and Android (phones and tablets); a version for iPhone and iPad is in testing.",
     "Inkpad++ is an independent port and is not affiliated with Notepad++ or its author. It is free software under the GPLv3."
   ],
   "features": [
@@ -15,7 +15,7 @@
     "Macros and a Shortcut Mapper",
     "Function List, Document Map, Folder as Workspace and split view",
     "Column editing, line operations, and encoding and line-ending conversion",
-    "Save as Administrator with Touch ID, and an inkpad command-line tool"
+    "On the Mac: Save as Administrator with Touch ID, and an inkpad command-line tool"
   ],
   "releases": {
     "repo": "nachum-shmilovitz-66/inkpad-plus-plus"
@@ -30,7 +30,21 @@
     "macos": {
       "requirements": "macOS 13 or later, Apple silicon",
       "install": [
-        "Open the **.pkg**. It is signed but not yet notarized, so macOS may say it can't check it: Control-click the file and choose **Open**, or allow it in System Settings ▸ Privacy & Security ▸ **Open Anyway**."
+        "Open the **.pkg** and follow the installer. It is signed and notarized by Apple."
+      ]
+    },
+    "linux": {
+      "requirements": "x64 or ARM64 with X11 or XWayland (Ubuntu 24.04 or later, Debian 13); .deb or AppImage",
+      "install": [
+        "Ubuntu or Debian: `sudo apt install ./inkpad_<version>_amd64.deb` (or `_arm64`).",
+        "Other distributions with GTK 3 and libcurl: make the **AppImage** executable (`chmod +x`) and run it."
+      ]
+    },
+    "android": {
+      "requirements": "Android 9 or later, phones and tablets",
+      "install": [
+        "Download the **.apk** on your phone and open it. Android asks once to allow installs from your browser or file manager.",
+        "Later versions are offered inside the app; your settings stay."
       ]
     },
     "ios": {
