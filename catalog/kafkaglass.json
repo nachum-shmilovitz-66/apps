@@ -1,0 +1,27 @@
+{
+  "id": "kafkaglass",
+  "name": "KafkaGlass",
+  "order": 25,
+  "category": "DeveloperApplication",
+  "tagline": "Look into Apache Kafka and manage it.",
+  "description": [
+    "KafkaGlass browses the topics of an Apache Kafka cluster and reads, searches and filters their messages: JSON, Avro, Protobuf and text.",
+    "It also sends messages, creates topics and manages consumer groups. Each connection has its own color and name on every tab, so you always see which cluster you are in."
+  ],
+  "features": [
+    "Read, search and filter messages, and follow new ones live",
+    "JSON, Avro and Protobuf with a schema registry",
+    "Send messages, create topics, reset the offsets of consumer groups",
+    "Read-only connections: KafkaGlass then changes nothing in that cluster",
+    "Encrypted connections file, passwords in the system keychain",
+    "Import connections from Kadeck; kafkaglass command line"
+  ],
+  "releases": { "repo": "nachum-shmilovitz-66/kafkaglass-releases" },
+  "platforms": {
+    "macos": {
+      "requirements": "macOS 12 or later, Apple silicon",
+      "install": ["Open the **.pkg** and follow the installer. It is signed and notarized by Apple."]
+    }
+  },
+  "macosArch": "arm64"
+}
