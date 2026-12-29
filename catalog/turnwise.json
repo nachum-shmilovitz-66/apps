@@ -16,6 +16,7 @@
     "Your pictures stay on your device, unless you add one to feedback",
     "No ads and no tracking"
   ],
+  "securityTest": { "date": "2026-12-26", "version": "0.5.9" },
   "releases": {
     "repo": "nachum-shmilovitz-66/turnwise-releases"
   },

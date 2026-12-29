@@ -39,6 +39,11 @@ export function validateApp(app, source = 'entry') {
   for (const [i, l] of (app.links ?? []).entries()) {
     need(isText(l?.label) && /^https:\/\//.test(l?.url ?? ''), `links[${i}] needs a label and an https url`);
   }
+  if (app.securityTest !== undefined) {
+    const { date, version } = app.securityTest ?? {};
+    need(isText(date) && /^\d{4}-\d{2}-\d{2}$/.test(date) && !Number.isNaN(Date.parse(date)), 'securityTest.date must be YYYY-MM-DD');
+    need(version === undefined || (isText(version) && /^\d+(\.\d+)+$/.test(version)), 'securityTest.version must be a version number or left out');
+  }
   if (app.macosArch !== undefined) need(['universal', 'arm64', 'x64'].includes(app.macosArch), '"macosArch" must be universal, arm64 or x64');
   if (errors.length) throw new Error(errors.join('\n'));
   return app;

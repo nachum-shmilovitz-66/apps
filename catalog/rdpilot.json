@@ -21,6 +21,7 @@
     { "file": "rdpilot-light.png", "alt": "RDPilot in light mode: connections grouped in the sidebar, one selected, its settings on the right" },
     { "file": "rdpilot-dark.png", "alt": "RDPilot in dark mode, same window" }
   ],
+  "securityTest": { "date": "2026-12-20", "version": "0.3.17" },
   "releases": { "repo": "nachum-shmilovitz-66/rdpilot-releases" },
   "platforms": {
     "macos": {

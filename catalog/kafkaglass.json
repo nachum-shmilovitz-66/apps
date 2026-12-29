@@ -16,6 +16,7 @@
     "Encrypted connections file, passwords in the system keychain",
     "Import connections from Kadeck; kafkaglass command line"
   ],
+  "securityTest": { "date": "2026-12-27", "version": "0.1.1" },
   "releases": { "repo": "nachum-shmilovitz-66/kafkaglass-releases" },
   "platforms": {
     "macos": {

@@ -16,6 +16,7 @@
     "Descriptions by hand or by AI",
     "Backup and restore in one file"
   ],
+  "securityTest": { "date": "2026-12-20", "version": "0.4.0" },
   "releases": {
     "repo": "nachum-shmilovitz-66/sticker-search"
   },

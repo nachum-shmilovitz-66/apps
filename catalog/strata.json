@@ -16,6 +16,7 @@
     "Encrypted connections by default, read-only connections, passwords in the system keychain",
     "Import connections from DBeaver and NoSQLBooster; strata command line"
   ],
+  "securityTest": { "date": "2026-12-20", "version": "0.2.11" },
   "releases": { "repo": "nachum-shmilovitz-66/strata-releases" },
   "platforms": {
     "macos": {

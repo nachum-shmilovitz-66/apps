@@ -17,6 +17,7 @@
     "Health check report (battery, disk health, cooling) as HTML or Markdown",
     "On Android: battery, memory, storage, temperature and network, with fixes you tap"
   ],
+  "securityTest": { "date": "2026-12-20", "version": "0.1.5" },
   "releases": {
     "repo": "nachum-shmilovitz-66/vitals-releases"
   },

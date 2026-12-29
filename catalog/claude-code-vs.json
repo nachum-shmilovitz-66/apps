@@ -20,6 +20,7 @@
     { "file": "claude-code-vs-diff.png", "alt": "The Claude Code tool window in Visual Studio showing an edit as an inline diff" },
     { "file": "claude-code-vs-debug.png", "alt": "The tool window offering to explain a paused breakpoint and an exception" }
   ],
+  "securityTest": { "date": "2026-12-26" },
   "releases": { "repo": "nachum-shmilovitz-66/claude-code-visualstudio" },
   "links": [{ "label": "Source code", "url": "https://github.com/nachum-shmilovitz-66/claude-code-visualstudio" }],
   "platforms": {

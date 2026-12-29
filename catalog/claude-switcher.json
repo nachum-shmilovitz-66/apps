@@ -16,6 +16,7 @@
     "No administrator rights, analytics or tracking",
     "Tells you when a new version is out"
   ],
+  "securityTest": { "date": "2026-12-26", "version": "0.2.0" },
   "releases": {
     "repo": "nachum-shmilovitz-66/claude-switcher"
   },

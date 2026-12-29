@@ -311,3 +311,22 @@ test('Cloudflare _headers carries the page CSP plus frame-ancestors, and the sec
   }
   assert.match(headers, /https:\/\/:project\.pages\.dev\/\*\n {2}X-Robots-Tag: noindex/);
 });
+
+test('the security text names the tested version and date, and claims nothing about newer versions', async () => {
+  const { securityText } = await import('../src/lib/render.mjs');
+  assert.equal(securityText({ date: '2026-12-26', version: '1.1.10' }),
+    'We ran a full security and penetration test of this app on version 1.1.10 (26 Dec 2026). The changes in every new version are reviewed for security before it is published.');
+  assert.match(securityText({ date: '2026-12-26' }), /of this app on 26 Dec 2026\. /);
+});
+
+test('validateApp refuses a security test without a real date or version', () => {
+  for (const bad of [{}, null, { date: '26 Dec 2026' }, { date: '2026-13-40' }, { date: '2026-12-26', version: 'latest' }]) {
+    assert.throws(() => validateApp({ ...goodApp(), securityTest: bad }, 'demo.json'), /securityTest\./, JSON.stringify(bad));
+  }
+  assert.equal(validateApp({ ...goodApp(), securityTest: { date: '2026-12-26', version: '1.0.0' } }).id, 'demo');
+});
+
+test('every app in the catalog has its last full security test noted', async () => {
+  const { loadCatalog } = await import('../src/lib/catalog.mjs');
+  for (const app of await loadCatalog(new URL('../catalog', import.meta.url).pathname)) assert.ok(app.securityTest, app.id);
+});

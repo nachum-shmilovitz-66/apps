@@ -17,6 +17,7 @@
     "Column editing, line operations, and encoding and line-ending conversion",
     "On the Mac: Save as Administrator with Touch ID, and an inkpad command-line tool"
   ],
+  "securityTest": { "date": "2026-12-26", "version": "1.1.10" },
   "releases": {
     "repo": "nachum-shmilovitz-66/inkpad-plus-plus"
   },

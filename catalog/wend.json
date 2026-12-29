@@ -16,6 +16,7 @@
     "Leaves password fields alone, and never saves what you type",
     "Launch at login, and Report a Problem from its menu"
   ],
+  "securityTest": { "date": "2026-12-26", "version": "1.3.0" },
   "releases": { "repo": "nachum-shmilovitz-66/wend" },
   "macosArch": "arm64",
   "platforms": {

@@ -30,6 +30,13 @@ export function formatDate(iso) {
   return new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' }).format(d);
 }
 
+/** Says only what was done: the full test's own version and date, never "this version passed" (#35). */
+export function securityText({ date, version }) {
+  const when = formatDate(date);
+  return `We ran a full security and penetration test of this app ${version ? `on version ${version} (${when})` : `on ${when}`}. `
+    + 'The changes in every new version are reviewed for security before it is published.';
+}
+
 function absolute(site, p) {
   return `https://${site.domain}${p}`;
 }
@@ -228,6 +235,16 @@ ${installs.length
   ${installs.map(
     (p) => html`<h3>${PLATFORMS[p].label}</h3><ul>${app.platforms[p].install.map((line) => html`<li>${raw(renderInline(line))}</li>`)}</ul>`,
   )}
+  </div>
+</section>`
+    : ''}
+
+${app.securityTest
+    ? html`
+<section id="security" class="section">
+  <h2 class="section-title">Security</h2>
+  <div class="card prose">
+  <p>${securityText(app.securityTest)}</p>
   </div>
 </section>`
     : ''}
