@@ -330,3 +330,11 @@ test('every app in the catalog has its last full security test noted', async () 
   const { loadCatalog } = await import('../src/lib/catalog.mjs');
   for (const app of await loadCatalog(new URL('../catalog', import.meta.url).pathname)) assert.ok(app.securityTest, app.id);
 });
+
+test('groupApps puts apps without a section first, leaves out empty sections and refuses unknown ones', async () => {
+  const { groupApps } = await import('../src/lib/catalog.mjs');
+  const site = { sections: [{ id: 'tools', title: 'Tools' }, { id: 'fun', title: 'Fun' }, { id: 'none', title: 'None' }] };
+  const groups = groupApps(site, [{ id: 'a' }, { id: 'b', section: 'fun' }, { id: 'c' }]);
+  assert.deepEqual(groups.map((g) => [g.id, g.apps.map((a) => a.id)]), [['tools', ['a', 'c']], ['fun', ['b']]]);
+  assert.throws(() => groupApps(site, [{ id: 'x', section: 'fnu' }]), /unknown section "fnu"/);
+});

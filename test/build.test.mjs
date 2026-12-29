@@ -59,6 +59,10 @@ test('build writes every page, CNAME, sitemap and assets', async (t) => {
       assert.equal(listed, Boolean(app.platforms[platform]), `${app.id} ${platform}`);
     }
   }
+  const everyday = home.slice(home.indexOf('id="everyday"'));
+  assert.ok(home.indexOf('id="tools"') > 0 && home.indexOf('id="tools"') < home.indexOf('id="everyday"'));
+  assert.deepEqual([...everyday.matchAll(/class="app-card-link"/g)].length, 2);
+  for (const id of ['turnwise', 'sticker-search']) assert.ok(everyday.includes(`href="/${id}/"`), id);
   const sitemap = await readFile(path.join(out, 'sitemap.xml'), 'utf8');
   assert.equal((sitemap.match(/<loc>/g) ?? []).length, apps.length + 2);
 });

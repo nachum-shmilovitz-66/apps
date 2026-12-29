@@ -2,6 +2,7 @@
   "id": "sticker-search",
   "name": "Sticker Search",
   "order": 65,
+  "section": "everyday",
   "category": "UtilitiesApplication",
   "tagline": "An Android keyboard that finds your WhatsApp stickers by your own words.",
   "description": [

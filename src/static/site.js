@@ -81,6 +81,7 @@
     if (!bar) return;
     var buttons = Array.prototype.slice.call(bar.querySelectorAll('button'));
     var cards = Array.prototype.slice.call(document.querySelectorAll('.app-card'));
+    var groups = Array.prototype.slice.call(document.querySelectorAll('[data-group]'));
     var empty = document.querySelector('[data-empty]');
     function apply(filter) {
       var shown = 0;
@@ -89,6 +90,7 @@
         c.hidden = !ok;
         if (ok) shown++;
       });
+      groups.forEach(function (g) { g.hidden = !g.querySelector('.app-card:not([hidden])'); });
       buttons.forEach(function (b) { b.setAttribute('aria-pressed', String(b.dataset.filter === filter)); });
       if (empty) empty.hidden = shown > 0;
     }

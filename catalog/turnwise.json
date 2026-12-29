@@ -2,6 +2,7 @@
   "id": "turnwise",
   "name": "Turnwise",
   "order": 60,
+  "section": "everyday",
   "category": "EducationalApplication",
   "tagline": "Learn to solve the cube, from 2×2 to 21×21, with a 3D cube in every step.",
   "description": [

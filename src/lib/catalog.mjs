@@ -39,6 +39,7 @@ export function validateApp(app, source = 'entry') {
   for (const [i, l] of (app.links ?? []).entries()) {
     need(isText(l?.label) && /^https:\/\//.test(l?.url ?? ''), `links[${i}] needs a label and an https url`);
   }
+  if (app.section !== undefined) need(isText(app.section) && ID.test(app.section), '"section" must be the id of a section in site.json');
   if (app.securityTest !== undefined) {
     const { date, version } = app.securityTest ?? {};
     need(isText(date) && /^\d{4}-\d{2}-\d{2}$/.test(date) && !Number.isNaN(Date.parse(date)), 'securityTest.date must be YYYY-MM-DD');
@@ -71,5 +72,17 @@ export async function loadSite(file) {
     if (!isText(site[key])) throw new Error(`site.json: "${key}" is required`);
   }
   if (!/^[a-z0-9.-]+$/.test(site.domain)) throw new Error('site.json: "domain" must be a bare host name');
+  if (!Array.isArray(site.sections) || !site.sections.length || !site.sections.every((s) => ID.test(s?.id ?? '') && isText(s?.title))) {
+    throw new Error('site.json: "sections" must be a list of sections with an id and a title');
+  }
   return site;
+}
+
+/** The home page's sections with their apps, empty ones left out. An app without a section is in the first. */
+export function groupApps(site, apps) {
+  const ids = site.sections.map((s) => s.id);
+  for (const a of apps) if (a.section && !ids.includes(a.section)) throw new Error(`${a.id}: unknown section "${a.section}" (site.json has: ${ids.join(', ')})`);
+  return site.sections
+    .map((s) => ({ ...s, apps: apps.filter((a) => (a.section ?? ids[0]) === s.id) }))
+    .filter((s) => s.apps.length);
 }

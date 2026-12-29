@@ -3,6 +3,7 @@
 import { html, raw, escape, safeUrl } from './html.mjs';
 import { groupByPlatform, formatSize, PLATFORMS } from './assets.mjs';
 import { renderMarkdown } from './markdown.mjs';
+import { groupApps } from './catalog.mjs';
 import { IMPACTS, MAX_MESSAGE, TOPICS } from '../../functions/api/feedback.mjs';
 
 // Stroked 24x24 line icons (RDPilot style: stroke 1.7, round caps). No brand logos.
@@ -113,6 +114,21 @@ function appPlatforms(app) {
   return Object.keys(app.platforms).sort((a, b) => PLATFORMS[a].order - PLATFORMS[b].order);
 }
 
+function appCard(app) {
+  return html`
+  <li class="app-card" data-platforms="${appPlatforms(app).join(' ')}">
+    <a href="/${app.id}/" class="app-card-link">
+      <img class="app-icon" src="/assets/icons/${app.id}-256.png" alt="" width="64" height="64">
+      <div class="app-card-text">
+        <h3 class="app-name">${app.name}</h3>
+        <p class="app-tagline">${app.tagline}</p>
+        ${platformChips(appPlatforms(app))}
+        <p class="app-meta">Version ${app.release.version}<span class="dot" aria-hidden="true">·</span>${formatDate(app.release.publishedAt)}</p>
+      </div>
+    </a>
+  </li>`;
+}
+
 export function homePage(site, apps) {
   const present = [...new Set(apps.flatMap(appPlatforms))].sort((a, b) => PLATFORMS[a].order - PLATFORMS[b].order);
   const body = html`
@@ -124,22 +140,13 @@ export function homePage(site, apps) {
   <button type="button" class="segment" aria-pressed="true" data-filter="all">All</button>
   ${present.map((p) => html`<button type="button" class="segment" aria-pressed="false" data-filter="${p}">${PLATFORMS[p].label}</button>`)}
 </div>
-<ul class="app-grid" id="apps">
-  ${apps.map(
-    (app) => html`
-  <li class="app-card" data-platforms="${appPlatforms(app).join(' ')}">
-    <a href="/${app.id}/" class="app-card-link">
-      <img class="app-icon" src="/assets/icons/${app.id}-256.png" alt="" width="64" height="64">
-      <div class="app-card-text">
-        <h2 class="app-name">${app.name}</h2>
-        <p class="app-tagline">${app.tagline}</p>
-        ${platformChips(appPlatforms(app))}
-        <p class="app-meta">Version ${app.release.version}<span class="dot" aria-hidden="true">·</span>${formatDate(app.release.publishedAt)}</p>
-      </div>
-    </a>
-  </li>`,
-  )}
+${groupApps(site, apps).map((group) => html`
+<section class="app-group" id="${group.id}" data-group>
+<h2 class="section-title">${group.title}</h2>
+<ul class="app-grid">
+  ${group.apps.map(appCard)}
 </ul>
+</section>`)}
 <p class="empty" data-empty hidden>No apps for this system yet.</p>
 `;
   return layout(site, {
