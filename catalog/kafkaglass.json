@@ -13,7 +13,7 @@
     "JSON, Avro and Protobuf with a schema registry",
     "Send messages, create topics, reset the offsets of consumer groups",
     "Read-only connections: KafkaGlass then changes nothing in that cluster",
-    "Encrypted connections file, passwords in the system keychain",
+    "Encrypted connections file, passwords protected by your system account",
     "Import connections from Kadeck; kafkaglass command line"
   ],
   "securityTest": { "date": "2026-12-27", "version": "0.1.1" },
@@ -22,6 +22,13 @@
     "macos": {
       "requirements": "macOS 12 or later, Apple silicon",
       "install": ["Open the **.pkg** and follow the installer. It is signed and notarized by Apple."]
+    },
+    "windows": {
+      "requirements": "Windows 10 or 11, x64",
+      "install": [
+        "Run the setup and approve it: it installs under Program Files.",
+        "If Windows SmartScreen says it protected your PC, choose **More info** ▸ **Run anyway**: the setup isn't code-signed yet."
+      ]
     }
   },
   "macosArch": "arm64"
