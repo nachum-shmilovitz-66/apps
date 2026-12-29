@@ -24,6 +24,7 @@ export function validateApp(app, source = 'entry') {
   need(isTextList(app.description), '"description" must be a list of paragraphs');
   need(isTextList(app.features), '"features" must be a list of lines');
   need(isText(app.releases?.repo) && /^[A-Za-z0-9-]+\/[A-Za-z0-9._-]+$/.test(app.releases.repo), '"releases.repo" must be "owner/name"');
+  if (app.releases?.perSystem !== undefined) need(app.releases.perSystem === true, '"releases.perSystem" must be true or left out');
   need(app.platforms && typeof app.platforms === 'object', '"platforms" is required');
   for (const key of Object.keys(app.platforms ?? {})) {
     need(Boolean(PLATFORMS[key]), `unknown platform "${key}" (known: ${Object.keys(PLATFORMS).join(', ')})`);

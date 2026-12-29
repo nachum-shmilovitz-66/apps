@@ -63,7 +63,7 @@ export async function fetchLatestRelease(repo, options = {}) {
 
 /** The newest published releases, newest first (drafts and pre-releases left out). */
 export async function fetchRecentReleases(repo, options = {}) {
-  const list = await getJson(repo, 'releases?per_page=10', options);
+  const list = await getJson(repo, 'releases?per_page=30', options);
   if (!Array.isArray(list)) throw new Error(`${repo}: GitHub's release list is not a list`);
   return list
     .filter((r) => r && !r.draft && !r.prerelease)

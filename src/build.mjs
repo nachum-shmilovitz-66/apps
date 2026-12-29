@@ -29,15 +29,35 @@ export function checkRelease(app, release = app.release) {
 }
 
 // The latest release, or, when it lacks a download a platform of the app promises (a release published before all
-// its files were built), the newest earlier release that has them all. Fails only when none of the last ten does.
+// its files were built), the newest earlier release that has them all. Fails only when none of the last thirty does.
 export async function pickRelease(app, options) {
   const opts = { ...options, macosArch: app.macosArch };
   const latest = await fetchLatestRelease(app.releases.repo, opts);
   if (!checkRelease(app, latest).length) return latest;
-  const complete = (await fetchRecentReleases(app.releases.repo, opts)).find((r) => !checkRelease(app, r).length);
+  const recent = await fetchRecentReleases(app.releases.repo, opts);
+  const perSystem = app.releases.perSystem && fillFromEarlier(app, latest, recent);
+  if (perSystem) return perSystem;
+  const complete = recent.find((r) => !checkRelease(app, r).length);
   if (!complete) throw new Error(checkRelease(app, latest).join('\n'));
   console.warn(`${app.id}: ${latest.tag} is missing downloads (${checkRelease(app, latest).join('; ')}); showing ${complete.tag}`);
   return complete;
+}
+
+// For an app that is released for one system at a time ("perSystem"): the latest release, plus the downloads of the
+// newest earlier release for each system it leaves out. `earlier` says which version each of those systems gets.
+// Null when a system has no download in any of them, or the latest has none at all.
+function fillFromEarlier(app, latest, recent) {
+  const has = (r, platform) => r.assets.some((a) => a.platform === platform);
+  const wanted = Object.keys(app.platforms).filter((p) => !app.platforms[p].testflight);
+  if (!wanted.some((p) => has(latest, p))) return null;
+  const release = { ...latest, assets: [...latest.assets], earlier: {} };
+  for (const platform of wanted.filter((p) => !has(latest, p))) {
+    const from = recent.find((r) => has(r, platform));
+    if (!from) return null;
+    release.assets.push(...from.assets.filter((a) => a.platform === platform));
+    release.earlier[platform] = { version: from.version, publishedAt: from.publishedAt, checksums: from.assets.find((a) => a.platform === 'checksums') };
+  }
+  return release;
 }
 
 /** The build empties its output folder; refuse one that holds the repo, the home folder or the disk root. */
@@ -116,7 +136,10 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
   const out = outFlag > 0 ? path.resolve(process.argv[outFlag + 1]) : undefined;
   build({ out })
     .then(({ apps }) => {
-      for (const a of apps) console.log(`${a.name.padEnd(22)} ${a.release.version.padEnd(10)} ${a.release.assets.length} files`);
+      for (const a of apps) {
+        const earlier = Object.entries(a.release.earlier ?? {}).map(([p, e]) => `, ${p} ${e.version}`).join('');
+        console.log(`${a.name.padEnd(22)} ${a.release.version.padEnd(10)} ${a.release.assets.length} files${earlier}`);
+      };
       console.log(`Built ${apps.length} apps into ${out ?? 'dist/'}`);
     })
     .catch((err) => {

@@ -8,7 +8,7 @@ import { homedir } from 'node:os';
 import { fileURLToPath } from 'node:url';
 import { mkdtempSync, writeFileSync, rmSync } from 'node:fs';
 import { build, checkRelease, checkOutDir, pickRelease } from '../src/build.mjs';
-import { appPage } from '../src/lib/render.mjs';
+import { appPage, homePage } from '../src/lib/render.mjs';
 import { normalizeRelease } from '../src/lib/releases.mjs';
 
 // Gives every repo a release with one file per platform the catalog may ask for, plus hostile notes.
@@ -149,6 +149,39 @@ test('a latest release missing downloads falls back to the newest complete one',
   } finally {
     console.warn = warn;
   }
+});
+
+test('perSystem: each system gets its newest release, and the page says which one is older', async () => {
+  const repo = 'o/app';
+  const rel = (tag, date, files) => ({
+    tag_name: tag, published_at: date, html_url: `https://github.com/${repo}/releases/tag/${tag}`, body: `Notes of ${tag}`,
+    assets: files.map((name) => ({ name, size: 1, browser_download_url: `https://github.com/${repo}/releases/download/${tag}/${name}` })),
+  });
+  const latest = rel('v3', '2026-12-20T00:00:00Z', ['App-3.pkg', 'App-3-SHA256SUMS.txt']);
+  const list = [latest, rel('v2', '2026-12-10T00:00:00Z', ['App-2.pkg']),
+    rel('v1', '2026-12-01T00:00:00Z', ['App-1.pkg', 'App-1-windows-x64.msi', 'App-1-SHA256SUMS.txt'])];
+  const github = (all) => async (url) => ({ ok: true, json: async () => (url.endsWith('/releases/latest') ? all[0] : all) });
+  const app = {
+    id: 'app', name: 'App', tagline: 't', description: ['d'], features: ['f'], releases: { repo, perSystem: true },
+    platforms: { macos: { requirements: 'macOS 13' }, windows: { requirements: 'Windows 10' } },
+  };
+  app.release = await pickRelease(app, { fetchImpl: github(list) });
+  assert.equal(app.release.version, '3');
+  assert.deepEqual(app.release.assets.map((a) => a.name), ['App-3.pkg', 'App-3-SHA256SUMS.txt', 'App-1-windows-x64.msi']);
+  assert.deepEqual(checkRelease(app), []);
+
+  const site = { title: 'T', tagline: 't', domain: 'example.com', owner: 'O', buildId: '1', sections: [{ id: 's', title: 'S' }] };
+  const text = (page) => page.replace(/<[^>]*>/g, '').replace(/\s+/g, ' ');
+  const page = appPage(site, app);
+  assert.match(text(page), /Version 3·Released 20 Dec 2026·Windows: 1/);
+  assert.match(text(page), /Windows 10·Version 1, 1 Dec 2026/);
+  assert.match(page, /download\/v1\/App-1-SHA256SUMS\.txt/);
+  assert.match(page, /Notes of v3/);
+  assert.doesNotMatch(page, /App-1\.pkg|App-2\.pkg/);
+  assert.match(text(homePage(site, [app])), /Version 3·20 Dec 2026·Windows: 1/);
+
+  // No Windows file anywhere: the build stops, as for every other app.
+  await assert.rejects(pickRelease(app, { fetchImpl: github(list.slice(0, 2)) }), /has no windows download/);
 });
 
 test('a TestFlight platform needs no download and shows an invitation note, with no contact details', () => {

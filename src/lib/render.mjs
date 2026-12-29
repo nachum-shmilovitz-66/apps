@@ -114,6 +114,13 @@ function appPlatforms(app) {
   return Object.keys(app.platforms).sort((a, b) => PLATFORMS[a].order - PLATFORMS[b].order);
 }
 
+/** "Windows: 1.2.9" for each system whose newest download is from an earlier release (see pickRelease). */
+function earlierVersions(app) {
+  return appPlatforms(app)
+    .filter((p) => app.release.earlier?.[p])
+    .map((p) => html`<span class="dot" aria-hidden="true">·</span>${PLATFORMS[p].label}: ${app.release.earlier[p].version}`);
+}
+
 function appCard(app) {
   return html`
   <li class="app-card" data-platforms="${appPlatforms(app).join(' ')}">
@@ -123,7 +130,7 @@ function appCard(app) {
         <h3 class="app-name">${app.name}</h3>
         <p class="app-tagline">${app.tagline}</p>
         ${platformChips(appPlatforms(app))}
-        <p class="app-meta">Version ${app.release.version}<span class="dot" aria-hidden="true">·</span>${formatDate(app.release.publishedAt)}</p>
+        <p class="app-meta">Version ${app.release.version}<span class="dot" aria-hidden="true">·</span>${formatDate(app.release.publishedAt)}${earlierVersions(app)}</p>
       </div>
     </a>
   </li>`;
@@ -185,7 +192,7 @@ export function appPage(site, app) {
   <div class="app-head-text">
     <h1>${app.name}</h1>
     <p class="lead">${app.tagline}</p>
-    <p class="app-meta">Version ${r.version}<span class="dot" aria-hidden="true">·</span>Released ${formatDate(r.publishedAt)}</p>
+    <p class="app-meta">Version ${r.version}<span class="dot" aria-hidden="true">·</span>Released ${formatDate(r.publishedAt)}${earlierVersions(app)}</p>
     ${platformChips(platforms)}
     <div class="primary" data-primary>
       <a class="button prominent" href="#download">${glyph('download')}<span>Download</span></a>
@@ -220,7 +227,9 @@ ${app.howItWorks
   ${groups.map(
     (g) => html`
   <div class="group">
-    <div class="group-head"><h3>${g.label}</h3><span class="secondary">${app.platforms[g.platform].requirements}</span></div>
+    <div class="group-head"><h3>${g.label}</h3><span class="secondary">${app.platforms[g.platform].requirements}${r.earlier?.[g.platform]
+      ? html`<span class="dot" aria-hidden="true">·</span>Version ${r.earlier[g.platform].version}, ${formatDate(r.earlier[g.platform].publishedAt)}`
+      : ''}</span></div>
     <ul class="card list">${g.assets.map(downloadRow)}</ul>
   </div>`,
   )}
@@ -238,6 +247,9 @@ ${app.howItWorks
   )}
   <p class="secondary small links-line">
     ${checksums ? html`<a href="${safeUrl(checksums.url)}" rel="noopener">${glyph('shield')}<span>SHA-256 checksums</span></a>` : ''}
+    ${platforms.filter((p) => r.earlier?.[p]?.checksums).map(
+      (p) => html`<a href="${safeUrl(r.earlier[p].checksums.url)}" rel="noopener">${glyph('shield')}<span>SHA-256 checksums, ${PLATFORMS[p].label}</span></a>`,
+    )}
     <a href="${safeUrl(releasesUrl)}" rel="noopener">${glyph('external')}<span>All versions on GitHub</span></a>
     <a href="${feedbackLink(app, 'install')}">${glyph('message')}<span>Problem installing?</span></a>
     ${(app.links ?? []).map((l) => html`<a href="${safeUrl(l.url)}" rel="noopener">${glyph('external')}<span>${l.label}</span></a>`)}

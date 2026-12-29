@@ -339,6 +339,11 @@ test('groupApps puts apps without a section first, leaves out empty sections and
   assert.throws(() => groupApps(site, [{ id: 'x', section: 'fnu' }]), /unknown section "fnu"/);
 });
 
+test('validateApp wants releases.perSystem to be true or left out', () => {
+  assert.throws(() => validateApp({ ...goodApp(), releases: { repo: 'o/demo', perSystem: 'yes' } }, 'demo.json'), /perSystem/);
+  assert.equal(validateApp({ ...goodApp(), releases: { repo: 'o/demo', perSystem: true } }).id, 'demo');
+});
+
 test('validateApp wants howItWorks as a list of lines', () => {
   assert.throws(() => validateApp({ ...goodApp(), howItWorks: 'text' }, 'demo.json'), /"howItWorks" must be a list/);
   assert.equal(validateApp({ ...goodApp(), howItWorks: ['One.'] }).id, 'demo');
