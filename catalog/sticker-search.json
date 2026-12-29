@@ -1,0 +1,38 @@
+{
+  "id": "sticker-search",
+  "name": "Sticker Search",
+  "order": 65,
+  "category": "UtilitiesApplication",
+  "tagline": "An Android keyboard that finds your WhatsApp stickers by your own words.",
+  "description": [
+    "WhatsApp's own sticker search only matches emoji tags. Sticker Search keeps a library of your stickers, each with your own description, and a keyboard that searches it in Hebrew and English and sends the sticker into the chat.",
+    "The app comes empty: you add your own stickers, and they stay on your phone. An AI can write the descriptions for you, with your own Gemini, Claude or OpenAI key; only then are the sticker pictures sent to that service.",
+    "Not affiliated with WhatsApp or Meta."
+  ],
+  "features": [
+    "Search in Hebrew and English while you chat",
+    "Finds new stickers in WhatsApp and adds the ones you pick",
+    "Names for characters and series, to find all their stickers",
+    "Descriptions by hand or by AI",
+    "Backup and restore in one file"
+  ],
+  "releases": {
+    "repo": "nachum-shmilovitz-66/sticker-search"
+  },
+  "platforms": {
+    "android": {
+      "requirements": "Android 9 or later, with WhatsApp",
+      "install": [
+        "Download the **.apk** on your phone and open it. Android asks once to allow installs from your browser or file manager.",
+        "Later versions are offered inside the app; your settings stay.",
+        "Open Sticker Search and follow **Get started**: turn on the keyboard, then add stickers."
+      ]
+    }
+  },
+  "links": [
+    {
+      "label": "Source code",
+      "url": "https://github.com/nachum-shmilovitz-66/sticker-search"
+    }
+  ]
+}

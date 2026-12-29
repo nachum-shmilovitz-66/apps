@@ -1,0 +1,37 @@
+{
+  "id": "turnwise",
+  "name": "Turnwise",
+  "order": 60,
+  "category": "EducationalApplication",
+  "tagline": "Learn to solve the cube, from 2×2 to 21×21, with a 3D cube in every step.",
+  "description": [
+    "Turnwise teaches you to solve cubes from 2×2 to 21×21, one idea at a time. Every step has a 3D cube you can play, pause and turn.",
+    "Use it in the browser at cube.shmilovitz.com, on any phone or computer, or install the Android app, which also works offline."
+  ],
+  "features": [
+    "Complete guides for every size from 2×2 to 21×21",
+    "A 3D cube that shows every turn",
+    "My step: take a picture of your cube to see which step comes next",
+    "A timer and a free cube to practice on",
+    "Your pictures stay on your device, unless you add one to feedback",
+    "No ads and no tracking"
+  ],
+  "releases": {
+    "repo": "nachum-shmilovitz-66/turnwise-releases"
+  },
+  "platforms": {
+    "android": {
+      "requirements": "Android 8 or later",
+      "install": [
+        "Download the **.apk** on your phone and open it. Android asks once to allow installs from your browser or file manager.",
+        "Later versions are offered inside the app; your settings stay."
+      ]
+    }
+  },
+  "links": [
+    {
+      "label": "Open Turnwise in the browser",
+      "url": "https://cube.shmilovitz.com"
+    }
+  ]
+}

@@ -1,0 +1,37 @@
+{
+  "id": "claude-switcher",
+  "name": "Claude Switcher",
+  "order": 57,
+  "category": "UtilitiesApplication",
+  "tagline": "Switch between your Claude desktop accounts without signing out.",
+  "description": [
+    "Claude Switcher lives in the menu bar and opens Claude once per account, for example work and private. Each account keeps its own window and stays signed in.",
+    "It starts the same, unmodified Claude app, each time with a different data folder. It never saves your passwords or reads Claude's sign-in data.",
+    "An independent project: not made by, affiliated with or endorsed by Anthropic. Claude is a trademark of Anthropic."
+  ],
+  "features": [
+    "One click in the menu bar to switch accounts",
+    "A green dot shows which accounts are open",
+    "Add, rename and remove accounts",
+    "No administrator rights, analytics or tracking",
+    "Tells you when a new version is out"
+  ],
+  "releases": {
+    "repo": "nachum-shmilovitz-66/claude-switcher"
+  },
+  "platforms": {
+    "macos": {
+      "requirements": "macOS 13 or later, with the Claude desktop app",
+      "install": [
+        "Open the **.pkg** and follow the installer. It is signed and notarized by Apple.",
+        "Click its icon in the menu bar and choose **Add account**. The account you already use is there as **Main**."
+      ]
+    }
+  },
+  "links": [
+    {
+      "label": "Source code",
+      "url": "https://github.com/nachum-shmilovitz-66/claude-switcher"
+    }
+  ]
+}
