@@ -10,6 +10,14 @@
     "The app comes empty: you add your own stickers, and they stay on your phone. An AI can write the descriptions for you, with your own Gemini, Claude or OpenAI key; only then are the sticker pictures sent to that service.",
     "Not affiliated with WhatsApp or Meta."
   ],
+  "howItWorks": [
+    "Sticker Search is a **separate keyboard**. It sits next to your usual one, such as Gboard, and doesn't replace it.",
+    "In a WhatsApp chat, tap the message box, then the small keyboard icon at the bottom of the screen, and choose **Sticker Search**. In many keyboards, holding the space bar opens the same list.",
+    "Type a few letters of your description and tap the sticker: it goes into the chat.",
+    "The keyboard key at the top left takes you back to your usual keyboard.",
+    "It works only in WhatsApp and WhatsApp Business. In any other app it switches back to your usual keyboard by itself.",
+    "When you turn it on, Android warns that a keyboard can read what you type. It warns about every added keyboard. This one types only in its own search bar, and never stores or sends what you type."
+  ],
   "features": [
     "Search in Hebrew and English while you chat",
     "Finds new stickers in WhatsApp and adds the ones you pick",

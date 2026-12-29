@@ -39,6 +39,7 @@ export function validateApp(app, source = 'entry') {
   for (const [i, l] of (app.links ?? []).entries()) {
     need(isText(l?.label) && /^https:\/\//.test(l?.url ?? ''), `links[${i}] needs a label and an https url`);
   }
+  if (app.howItWorks !== undefined) need(isTextList(app.howItWorks), '"howItWorks" must be a list of lines');
   if (app.section !== undefined) need(isText(app.section) && ID.test(app.section), '"section" must be the id of a section in site.json');
   if (app.securityTest !== undefined) {
     const { date, version } = app.securityTest ?? {};

@@ -51,6 +51,7 @@ test('build writes every page, CNAME, sitemap and assets', async (t) => {
     assert.ok(page.includes(`<link rel="canonical" href="https://${site.domain}/${app.id}/">`));
     assert.ok(page.includes(`og:image" content="https://${site.domain}/assets/icons/${app.id}-512.png"`));
     assert.match(page, /id="security"[\s\S]*full security and penetration test/);
+    assert.equal(page.includes('id="how"'), Boolean(app.howItWorks), `${app.id} how it works`);
     // Release notes were hostile; nothing executable may come through.
     assert.doesNotMatch(page, /<script>alert|javascript:/);
     // Only platforms the entry promises are listed.

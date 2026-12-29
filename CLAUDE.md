@@ -2,7 +2,7 @@
 
 Static download site for all of the user's apps. Plain Node (20+, no npm dependencies) generates HTML from
 `catalog/*.json` plus each app's latest GitHub release, and GitHub Actions deploys it to Cloudflare Pages.
-Current version: **1.7.0** (in `package.json`). First web app of the user; its lessons are in
+Current version: **1.8.0** (in `package.json`). First web app of the user; its lessons are in
 `~/claude/wisdom/web-app-handover.md`.
 
 ## Rules
@@ -31,6 +31,7 @@ Current version: **1.7.0** (in `package.json`). First web app of the user; its l
 - `site.json` — title, tagline, domain, owner, footer links.
 - `catalog/<id>.json` — one app each; validated by `src/lib/catalog.mjs` (the build fails on mistakes).
 - `sections` in `site.json` are the home page's sections, in order; `section` in a catalog entry picks one (none: the first).
+- `howItWorks` in a catalog entry: lines for a How it works section above Download, with the same **bold** and `code` as install lines.
 - `securityTest` in a catalog entry (#35): date and version of the last **full** security and penetration test, copied from
   `~/.claude/security/full-tests.json`. Change it only after such a test. The page must never say that a newer version passed one.
 - `src/build.mjs` — the build; `src/lib/` — assets (file name → platform/arch), releases (GitHub API),

@@ -338,3 +338,8 @@ test('groupApps puts apps without a section first, leaves out empty sections and
   assert.deepEqual(groups.map((g) => [g.id, g.apps.map((a) => a.id)]), [['tools', ['a', 'c']], ['fun', ['b']]]);
   assert.throws(() => groupApps(site, [{ id: 'x', section: 'fnu' }]), /unknown section "fnu"/);
 });
+
+test('validateApp wants howItWorks as a list of lines', () => {
+  assert.throws(() => validateApp({ ...goodApp(), howItWorks: 'text' }, 'demo.json'), /"howItWorks" must be a list/);
+  assert.equal(validateApp({ ...goodApp(), howItWorks: ['One.'] }).id, 'demo');
+});

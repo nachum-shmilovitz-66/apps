@@ -205,6 +205,16 @@ ${app.screenshots?.length
       )}</section>`
     : ''}
 
+${app.howItWorks
+    ? html`
+<section id="how" class="section">
+  <h2 class="section-title">How it works</h2>
+  <div class="card prose">
+  <ul>${app.howItWorks.map((line) => html`<li>${raw(renderInline(line))}</li>`)}</ul>
+  </div>
+</section>`
+    : ''}
+
 <section id="download" class="section">
   <h2 class="section-title">Download</h2>
   ${groups.map(
