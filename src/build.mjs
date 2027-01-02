@@ -31,7 +31,7 @@ export function checkRelease(app, release = app.release) {
 // The latest release, or, when it lacks a download a platform of the app promises (a release published before all
 // its files were built), the newest earlier release that has them all. Fails only when none of the last thirty does.
 export async function pickRelease(app, options) {
-  const opts = { ...options, macosArch: app.macosArch };
+  const opts = { ...options, macosArch: app.macosArch, dates: app.releases.dates };
   const latest = await fetchLatestRelease(app.releases.repo, opts);
   if (!checkRelease(app, latest).length) return latest;
   const recent = await fetchRecentReleases(app.releases.repo, opts);
@@ -93,9 +93,10 @@ export async function build({ out = path.join(root, 'dist'), token = process.env
         throw new Error(`${app.id}: missing ${path.relative(root, icon)}`);
       });
     }
-    for (const shot of app.screenshots ?? []) {
-      await access(path.join(root, 'assets', 'screens', shot.file)).catch(() => {
-        throw new Error(`${app.id}: missing assets/screens/${shot.file}`);
+    const pictures = [...(app.screenshots ?? []).map((s) => s.file), ...(app.demo ? [app.demo.file, app.demo.still] : [])];
+    for (const file of pictures) {
+      await access(path.join(root, 'assets', 'screens', file)).catch(() => {
+        throw new Error(`${app.id}: missing assets/screens/${file}`);
       });
     }
   }

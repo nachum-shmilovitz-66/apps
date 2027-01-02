@@ -199,3 +199,15 @@ test('a TestFlight platform needs no download and shows an invitation note, with
   assert.doesNotMatch(page, /@[a-z0-9-]+\.[a-z]/i, 'no email address on the page');
   assert.doesNotMatch(page, /data-platform="ios"/, 'the note is not a download row');
 });
+
+test('a demo and a Hebrew introduction are shown escaped, right to left, with a still picture for reduced motion', () => {
+  const release = normalizeRelease({ tag_name: 'v1', published_at: '2026-12-01T00:00:00Z', body: '', assets: [] }, { repo: 'o/x' });
+  const app = { id: 'x', name: 'X', tagline: 't', description: ['d'], features: ['f'], releases: { repo: 'o/x' }, release, platforms: {},
+    hebrew: ['שלום <b>'], demo: { file: 'a.webp', still: 'b.webp', alt: 'moves' } };
+  const site = { title: 'T', tagline: 't', domain: 'example.com', owner: 'O', buildId: '1' };
+  const page = appPage(site, app);
+  assert.match(page, /lang="he" dir="rtl"><p>שלום &lt;b&gt;<\/p>/);
+  assert.match(page, /prefers-reduced-motion: reduce\)" srcset="\/assets\/screens\/b\.webp"><img src="\/assets\/screens\/a\.webp" alt="moves"/);
+  const plain = appPage(site, { ...app, hebrew: undefined, demo: undefined });
+  assert.doesNotMatch(plain, /class="demo"|dir="rtl"/);
+});

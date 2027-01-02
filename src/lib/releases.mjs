@@ -12,7 +12,8 @@ export function isReleaseDownload(url, repo) {
   return u.toLowerCase().startsWith(prefix) && !/\.\.|%2e|%2f|%5c|\\|\s/i.test(u.slice(prefix.length));
 }
 
-/** @param {{repo: string, macosArch?: string}} options repo is the one the release was read from */
+/** @param {{repo: string, macosArch?: string, dates?: Record<string, string>}} options repo is the one the release was read from;
+ *   dates: version → its real release date, for releases that were moved to another repo later */
 export function normalizeRelease(release, options) {
   if (!release || typeof release !== 'object') throw new Error('Empty release');
   if (!REPO.test(options?.repo ?? '')) throw new Error('normalizeRelease needs the repo the release came from');
@@ -29,7 +30,7 @@ export function normalizeRelease(release, options) {
     tag,
     version: tag.replace(/^v/i, ''),
     title: String(release.name ?? tag),
-    publishedAt: release.published_at ?? null,
+    publishedAt: options.dates?.[tag.replace(/^v/i, '')] ?? release.published_at ?? null,
     notes: String(release.body ?? ''),
     url: String(release.html_url ?? ''),
     assets,

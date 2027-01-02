@@ -200,8 +200,12 @@ export function appPage(site, app) {
   </div>
 </section>
 
+${app.demo
+    ? html`<picture class="demo"><source media="(prefers-reduced-motion: reduce)" srcset="/assets/screens/${app.demo.still}"><img src="/assets/screens/${app.demo.file}" alt="${app.demo.alt}"></picture>`
+    : ''}
 <section class="card prose">
   ${app.description.map((p) => html`<p>${p}</p>`)}
+  ${app.hebrew ? html`<div class="hebrew" lang="he" dir="rtl">${app.hebrew.map((p) => html`<p>${p}</p>`)}</div>` : ''}
   <h2 class="section-title">Features</h2>
   <ul class="features">${app.features.map((f) => html`<li>${glyph('check', 'glyph check')}<span>${f}</span></li>`)}</ul>
 </section>

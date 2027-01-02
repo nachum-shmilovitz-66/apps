@@ -348,3 +348,19 @@ test('validateApp wants howItWorks as a list of lines', () => {
   assert.throws(() => validateApp({ ...goodApp(), howItWorks: 'text' }, 'demo.json'), /"howItWorks" must be a list/);
   assert.equal(validateApp({ ...goodApp(), howItWorks: ['One.'] }).id, 'demo');
 });
+
+test('validateApp checks releases.dates, hebrew and demo', () => {
+  const bad = (extra, why) => assert.throws(() => validateApp({ ...goodApp(), ...extra }, 'demo.json'), why);
+  for (const dates of [{}, { latest: '2026-12-27' }, { '1.0': '27 Dec' }]) bad({ releases: { repo: 'o/demo', dates } }, /releases\.dates/);
+  bad({ hebrew: 'text' }, /"hebrew" must be a list/);
+  bad({ demo: { file: '../x.webp', still: 'x.webp', alt: 'a' } }, /demo\.file/);
+  bad({ demo: { file: 'x.webp', still: 'x.webp' } }, /demo\.alt/);
+  const good = { releases: { repo: 'o/demo', dates: { '1.0.0': '2026-12-27' } }, hebrew: ['א'], demo: { file: 'x.webp', still: 'y.webp', alt: 'a' } };
+  assert.equal(validateApp({ ...goodApp(), ...good }).id, 'demo');
+});
+
+test('normalizeRelease prefers the noted date of a moved release', () => {
+  const r = { tag_name: 'v1.2.9', published_at: '2027-01-02T10:00:00Z' };
+  assert.equal(normalizeRelease(r, { repo: 'o/a', dates: { '1.2.9': '2026-09-28' } }).publishedAt, '2026-09-28');
+  assert.equal(normalizeRelease(r, { repo: 'o/a', dates: { '1.3.2': '2026-12-27' } }).publishedAt, '2027-01-02T10:00:00Z');
+});

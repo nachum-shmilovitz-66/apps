@@ -8,23 +8,43 @@
     "You meant to type שלום, but the English layout was active, so you got akuo. Select it, double-tap Shift, and Wend turns it into the text you meant.",
     "It works for any language you have installed (Hebrew, Arabic, Russian, German and more) because it reads your own keyboard layouts, and it picks the direction that gives real words. It lives in the menu bar on macOS and in the notification area on Windows."
   ],
+  "hebrew": [
+    "התכוונתם לכתוב שלום, אבל המקלדת הייתה באנגלית ויצא akuo? מסמנים את הטקסט, לוחצים פעמיים על Shift, ו-Wend הופכת אותו למה שהתכוונתם לכתוב. זה עובד גם הפוך, כשמתכוונים לכתוב באנגלית והמקלדת בעברית.",
+    "Wend לא שולחת ולא שומרת את מה שאתם כותבים. יש גרסה למק עם שבב של אפל וגרסה לווינדוס."
+  ],
+  "demo": {
+    "file": "wend-demo.webp",
+    "still": "wend-demo-still.webp",
+    "alt": "akuo is typed, selected, and becomes שלום after a double tap on Shift; then יקךךם becomes hello"
+  },
   "features": [
     "Double-tap Shift on selected text, in any app",
     "Works with every keyboard layout you have installed",
     "Picks the conversion that produces real words, using the system's spell checker",
     "Can switch to the right layout after a fix",
-    "Leaves password fields alone, and never saves what you type",
+    "Leaves password fields alone, and never saves or sends what you type",
     "Launch at login, and Report a Problem from its menu"
   ],
-  "securityTest": { "date": "2026-12-26", "version": "1.3.0" },
-  "releases": { "repo": "nachum-shmilovitz-66/wend", "perSystem": true },
+  "securityTest": {
+    "date": "2026-12-26",
+    "version": "1.3.0"
+  },
+  "releases": {
+    "repo": "nachum-shmilovitz-66/wend",
+    "perSystem": true,
+    "dates": {
+      "1.3.2": "2026-12-27",
+      "1.2.9": "2026-09-28"
+    }
+  },
   "macosArch": "arm64",
   "platforms": {
     "macos": {
       "requirements": "macOS 13 or later, Apple silicon",
       "install": [
         "Open the **.pkg** and follow the installer. It is signed and notarized by Apple.",
-        "On first use, allow Wend in System Settings ▸ Privacy & Security ▸ **Accessibility**, so it can copy and paste the selected text."
+        "On first use, allow Wend in System Settings ▸ Privacy & Security ▸ **Accessibility**, so it can copy and paste the selected text.",
+        "Wend asks GitHub whether there is a new version, at start and once a day. You can turn that off in its menu."
       ]
     },
     "windows": {
@@ -32,10 +52,11 @@
       "install": [
         "Run the **.msi**. It installs for your user only and needs no administrator password.",
         "Or unzip the **portable** download anywhere and run `Wend.exe`: nothing to install.",
-        "Windows isn't code-signed yet: if SmartScreen says it protected your PC, choose **More info** ▸ **Run anyway**.",
-        "For a language to be detected, its spell-check dictionary must be installed (Settings ▸ Time & language ▸ Language & region)."
+        "Wend for Windows isn't code-signed yet: if SmartScreen says it protected your PC, choose **More info** ▸ **Run anyway**.",
+        "For a language to be detected, its spell-check dictionary must be installed (Settings ▸ Time & language ▸ Language & region).",
+        "Let go of Shift after the second tap: while it is held, some apps type a `c` instead.",
+        "The Windows version is older than the Mac's. It doesn't tell you about new versions, and the newest fixes for Hebrew and English mixed together aren't in it yet."
       ]
     }
-  },
-  "links": [{ "label": "Source code", "url": "https://github.com/nachum-shmilovitz-66/wend" }]
+  }
 }
