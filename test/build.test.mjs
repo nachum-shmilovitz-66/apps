@@ -239,9 +239,9 @@ test('every page has a Hebrew twin, right to left, and the two link to each othe
     for (const page of [en, he]) {
       assert.ok(page.includes(`hreflang="en" href="https://${site.domain}${p}"`) && page.includes(`hreflang="he" href="https://${site.domain}/he${p}"`), p);
     }
-    // Inside the Hebrew pages every page link stays in Hebrew, except the language link and plain anchors.
+    // Inside the Hebrew pages every page link stays in Hebrew, except the language link, downloads and plain anchors.
     const links = [...he.matchAll(/<a [^>]*href="(\/[^"]*)"[^>]*>/g)].filter((m) => !m[0].includes('hreflang="en"')).map((m) => m[1]);
-    assert.deepEqual(links.filter((l) => !l.startsWith('/he/')), [], p);
+    assert.deepEqual(links.filter((l) => !l.startsWith('/he/') && !l.startsWith('/get/')), [], p);
   }
   assert.ok((await read('he/feedback/index.html')).includes('action="/api/feedback?lang=he"'));
   assert.ok((await read('he/404.html')).includes('<a class="button" href="/" hreflang="en"'));
@@ -252,10 +252,21 @@ test('the downloads are the same in both languages', async (t) => {
   const out = await mkdtemp(path.join(tmpdir(), 'apps-site-'));
   t.after(() => rm(out, { recursive: true, force: true }));
   const { apps } = await build({ out, token: '', fetchImpl: fakeGitHub() });
+  const list = JSON.parse(await readFile(path.join(out, 'downloads.json'), 'utf8'));
   const links = (page) => [...page.matchAll(/href="(https:\/\/github\.com[^"]+)"/g)].map((m) => m[1]);
   for (const app of apps) {
     const [en, he] = await Promise.all(['', 'he/'].map((d) => readFile(path.join(out, d, app.id, 'index.html'), 'utf8')));
     assert.ok(links(en).length > 1);
     assert.deepEqual(links(he), links(en), app.id);
+    // Every download button uses this site's address, and downloads.json knows it; GitHub's link is next to it.
+    for (const page of [en, he]) {
+      const rows = [...page.matchAll(/<li class="row"[\s\S]*?<\/li>/g)].map((m) => m[0]);
+      assert.ok(rows.length);
+      for (const row of rows) {
+        const file = decodeURIComponent(row.match(new RegExp(`class="button" href="/get/${app.id}/([^"]+)"`))[1]);
+        assert.ok(row.includes(`class="row-github" href="${list[app.id].files[file]}"`), `${app.id} ${file}`);
+      }
+      assert.equal(rows.length, Object.keys(list[app.id].files).length);
+    }
   }
 });

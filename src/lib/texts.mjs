@@ -5,7 +5,8 @@ export const LANGUAGES = ['en', 'he'];
 
 const HE = {
   'Skip to content': 'דילוג לתוכן',
-  'Installers are downloaded from GitHub Releases.': 'קובצי ההתקנה מגיעים מ-GitHub Releases.',
+  'Installers are stored on GitHub Releases.': 'קובצי ההתקנה שמורים ב-GitHub Releases.',
+  'The same file from GitHub': 'אותו קובץ מ-GitHub',
   'Send feedback': 'שליחת משוב',
   Share: 'שיתוף',
   'Share this page': 'שיתוף הדף הזה',

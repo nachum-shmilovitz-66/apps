@@ -6,6 +6,7 @@
 //   node src/build.mjs                 # GITHUB_TOKEN is used when set (CI); unauthenticated works for a local run
 //   node src/build.mjs --out /tmp/x    # another output folder
 
+import { downloadList } from './lib/downloads.mjs';
 import { mkdir, rm, writeFile, cp, access } from 'node:fs/promises';
 import { existsSync, readdirSync } from 'node:fs';
 import path from 'node:path';
@@ -124,10 +125,11 @@ export async function build({ out = path.join(root, 'dist'), token = process.env
     await writePage(`${dir}feedback/sent/index.html`, feedbackSentPage(s));
     await writePage(`${dir}feedback/failed/index.html`, feedbackFailedPage(s));
   }
-  // Only this path runs the function; every page and file stays a free static request.
-  await writeFile(path.join(out, '_routes.json'), '{"version":1,"include":["/api/feedback"],"exclude":[]}\n');
+  await writeFile(path.join(out, 'downloads.json'), JSON.stringify(downloadList(apps)));
+  // Only these paths run a function; every page and file stays a free static request.
+  await writeFile(path.join(out, '_routes.json'), '{"version":1,"include":["/api/feedback","/get/*"],"exclude":[]}\n');
   await writeFile(path.join(out, 'sitemap.xml'), sitemap(site, apps));
-  await writeFile(path.join(out, 'robots.txt'), `User-agent: *\nAllow: /\nSitemap: https://${site.domain}/sitemap.xml\n`);
+  await writeFile(path.join(out, 'robots.txt'), `User-agent: *\nAllow: /\nDisallow: /get/\nSitemap: https://${site.domain}/sitemap.xml\n`);
   await writeFile(path.join(out, 'CNAME'), `${site.domain}\n`);
   await writeFile(path.join(out, '.nojekyll'), '');
 

@@ -8,7 +8,8 @@ install notes and the latest release notes. Share `https://apps.shmilovitz.com/<
 - `catalog/<id>.json` describes each app (name, tagline, description, features, platforms, install notes, screenshots)
   and names the GitHub repo whose **releases** hold its installers.
 - `node src/build.mjs` reads every app's latest release from the GitHub API, sorts the files by system and processor,
-  and writes a static site to `dist/`. Visitors never call GitHub's API; downloads go straight to GitHub Releases.
+  and writes a static site to `dist/`. Visitors never call GitHub's API; downloads are
+  passed through from GitHub Releases (`functions/get/`), with a direct GitHub link next to each one.
 - GitHub Actions (`.github/workflows/deploy.yml`) tests, builds and deploys to Cloudflare Pages on every push, every
   6 hours, and on demand. A build that can't read a release, or finds a platform with no file, fails and deploys
   nothing, so the live site stays as it was.

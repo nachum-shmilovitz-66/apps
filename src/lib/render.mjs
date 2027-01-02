@@ -5,6 +5,7 @@ import { groupByPlatform, formatSize, PLATFORMS } from './assets.mjs';
 import { renderMarkdown } from './markdown.mjs';
 import { groupApps } from './catalog.mjs';
 import { fileLabel, isolate, texts } from './texts.mjs';
+import { downloadPath } from './downloads.mjs';
 import { IMPACTS, MAX_MESSAGE, TOPICS } from '../../functions/api/feedback.mjs';
 
 // Stroked 24x24 line icons (RDPilot style: stroke 1.7, round caps). No brand logos.
@@ -129,7 +130,7 @@ ${raw(body)}
   <div class="wrap footer-inner">
     <span>© ${new Date().getUTCFullYear()} ${site.owner}</span>
     <span class="dot" aria-hidden="true">·</span>
-    <span>${t('Installers are downloaded from GitHub Releases.')}</span>
+    <span>${t('Installers are stored on GitHub Releases.')}</span>
     <span class="dot" aria-hidden="true">·</span>
     <a href="${at(site, '/feedback/')}">${t('Send feedback')}</a>
     ${site.footerLinks?.length ? html`<span class="dot" aria-hidden="true">·</span>${site.footerLinks.map((l) => html`<a href="${safeUrl(l.url)}" rel="noopener">${l.label}</a> `)}` : ''}
@@ -204,7 +205,8 @@ ${groupApps(site, apps).map((group) => html`
   });
 }
 
-function downloadRow(site, asset) {
+function downloadRow(site, app, asset) {
+  const t = texts(site.lang);
   const label = fileLabel(asset.label, site.lang);
   const size = keep(site, formatSize(asset.size));
   return html`
@@ -213,7 +215,10 @@ function downloadRow(site, asset) {
     <span class="row-title">${label}</span>
     <span class="row-sub"><bdi>${asset.name}</bdi>${asset.size ? html`<span class="dot" aria-hidden="true">·</span>${size}` : ''}</span>
   </div>
-  <a class="button" href="${safeUrl(asset.url)}" rel="noopener">${glyph('download')}<span>${texts(site.lang)('Download')}</span></a>
+  <div class="row-links">
+    <a class="row-github" href="${safeUrl(asset.url)}" rel="noopener" title="${t('The same file from GitHub')}" aria-label="${t('The same file from GitHub')}: ${asset.name}">${glyph('external')}<span>GitHub</span></a>
+    <a class="button" href="${downloadPath(app, asset)}" rel="nofollow">${glyph('download')}<span>${t('Download')}</span></a>
+  </div>
 </li>`;
 }
 
@@ -278,7 +283,7 @@ ${app.howItWorks
     <div class="group-head"><h3>${g.label}</h3><span class="secondary">${app.platforms[g.platform].requirements}${r.earlier?.[g.platform]
       ? html`<span class="dot" aria-hidden="true">·</span>${t('Version {version}', { version: r.earlier[g.platform].version })}, ${day(r.earlier[g.platform].publishedAt)}`
       : ''}</span></div>
-    <ul class="card list">${g.assets.map((a) => downloadRow(site, a))}</ul>
+    <ul class="card list">${g.assets.map((a) => downloadRow(site, app, a))}</ul>
   </div>`,
   )}
   ${platforms.filter((p) => app.platforms[p].testflight).map(

@@ -71,7 +71,7 @@
     var note = document.createElement('span');
     note.className = 'primary-note';
     if (best) {
-      var a = best.querySelector('a');
+      var a = best.querySelector('a.button');
       link.href = a.href;
       link.querySelector('span').textContent = t('Download for {system}', { system: LABELS[best.dataset.platform] });
       note.textContent = best.dataset.label + (best.dataset.size ? ' · ' + best.dataset.size : '');

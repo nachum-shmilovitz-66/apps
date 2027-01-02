@@ -2,7 +2,7 @@
 
 Static download site for all of the user's apps. Plain Node (20+, no npm dependencies) generates HTML from
 `catalog/*.json` plus each app's latest GitHub release, and GitHub Actions deploys it to Cloudflare Pages.
-Current version: **1.12.0** (in `package.json`). First web app of the user; its lessons are in
+Current version: **1.13.0** (in `package.json`). First web app of the user; its lessons are in
 `~/claude/wisdom/web-app-handover.md`.
 
 ## Rules
@@ -48,6 +48,10 @@ Current version: **1.12.0** (in `package.json`). First web app of the user; its 
   together with the English:** a missing text fails the build, a changed one doesn't. Visitors are never redirected by language.
 - Light and dark: `src/static/theme.js` (in the head, before the styles). No choice means the system's; the choice is kept in the
   browser only. The dark tokens are in `style.css` twice; a test keeps them equal.
+- Downloads: the buttons use `/get/<app>/<file>` (`functions/get/[[path]].mjs`), which passes the file through from GitHub; the
+  link next to each button goes to GitHub itself. `/get/<app>/mac`, `/windows`, `/linux`, `/android`, `/vs` lead to the newest
+  file. Only what the build lists in `downloads.json` is served. Checksums stay direct GitHub links, so they come from another
+  place than the file. Each download counts as one or two of the 100,000 free function requests a day; GitHub links don't.
 - `src/build.mjs` — the build; `src/lib/` — assets (file name → platform/arch), releases (GitHub API),
   markdown (safe subset), render (templates), html (escaping).
 - `functions/api/feedback.mjs` — the one server function; `wrangler.toml` — its bindings; `migrations/` — its database.
@@ -89,7 +93,7 @@ Current version: **1.12.0** (in `package.json`). First web app of the user; its 
 - "How bad is it?" is sent as `impact`, only for the topics in `WITH_IMPACT`; `style.css` hides it for the others: change both.
 - Every test send lands in the user's real list in Beacon: use the unit tests, and send live only when it can't be avoided.
 - The secret `FEEDBACK_KEY` is set in the Pages project (production and preview), not in the repo.
-- `_routes.json` (written by the build) runs the function for `/api/feedback` only. `npm run dev` doesn't run it: test on a
+- `_routes.json` (written by the build) runs the functions for `/api/feedback` and `/get/*` only. `npm run dev` doesn't run it: test on a
   preview with `wrangler pages deploy dist --branch feedback-test`. A send there is a real report in Beacon, and the function
   needs some seconds after a deploy before it answers.
 - A new migration: `CI=1 wrangler d1 migrations apply apps-site --remote`.
