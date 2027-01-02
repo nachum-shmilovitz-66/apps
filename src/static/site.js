@@ -1,6 +1,7 @@
 // Progressive enhancement only: every page works without this script.
 // 1. App page: picks the download for the visitor's system and shows it as the big button.
 // 2. Home page: platform filter.
+// 3. Share button: the system's share window on a phone or tablet, a copied link on a computer.
 (function () {
   'use strict';
 
@@ -123,6 +124,33 @@
     });
   }
 
+  function setupShare() {
+    var box = document.querySelector('[data-share]');
+    var canonical = document.querySelector('link[rel=canonical]');
+    if (!box || !canonical) return;
+    var note = box.querySelector('[role=status]');
+    var url = canonical.href;
+    var timer;
+    function say(text) {
+      note.textContent = text;
+      clearTimeout(timer);
+      timer = setTimeout(function () { note.textContent = ''; }, 4000);
+    }
+    function copy() {
+      var failed = function () { say('Copy the address above'); };
+      if (!navigator.clipboard) return failed();
+      navigator.clipboard.writeText(url).then(function () { say('Link copied'); }, failed);
+    }
+    box.querySelector('button').addEventListener('click', function () {
+      if (!navigator.share || !window.matchMedia('(pointer: coarse)').matches) return copy();
+      navigator.share({ title: box.dataset.share, url: url }).catch(function (e) {
+        // Closing the share window is not an error.
+        if (!e || e.name !== 'AbortError') copy();
+      });
+    });
+    box.hidden = false;
+  }
+
   function start() {
     var sys = detect();
     var data = navigator.userAgentData;
@@ -136,6 +164,7 @@
     }
     setupFilters();
     setupFeedback();
+    setupShare();
   }
 
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start);

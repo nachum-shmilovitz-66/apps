@@ -15,6 +15,7 @@ const GLYPHS = {
   grid: 'M5.5 4.5h4a1 1 0 0 1 1 1v4a1 1 0 0 1-1 1h-4a1 1 0 0 1-1-1v-4a1 1 0 0 1 1-1zM14.5 4.5h4a1 1 0 0 1 1 1v4a1 1 0 0 1-1 1h-4a1 1 0 0 1-1-1v-4a1 1 0 0 1 1-1zM5.5 13.5h4a1 1 0 0 1 1 1v4a1 1 0 0 1-1 1h-4a1 1 0 0 1-1-1v-4a1 1 0 0 1 1-1zM14.5 13.5h4a1 1 0 0 1 1 1v4a1 1 0 0 1-1 1h-4a1 1 0 0 1-1-1v-4a1 1 0 0 1 1-1z',
   check: 'M5 12.5 10 17.5 19 7',
   message: 'M5.5 5h13a1.5 1.5 0 0 1 1.5 1.5v8a1.5 1.5 0 0 1-1.5 1.5H11l-4.5 3.5V16h-1A1.5 1.5 0 0 1 4 14.5v-8A1.5 1.5 0 0 1 5.5 5zM8 9h8M8 12h5',
+  share: 'M12 14.5V4M8 7.5 12 3.5l4 4M8 10.5H6.5A1.5 1.5 0 0 0 5 12v7a1.5 1.5 0 0 0 1.5 1.5h11A1.5 1.5 0 0 0 19 19v-7a1.5 1.5 0 0 0-1.5-1.5H16',
   info: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 11v5.5M12 7.6v.1',
 };
 
@@ -51,7 +52,8 @@ export const CSP =
   "default-src 'none'; img-src 'self'; style-src 'self'; script-src 'self'; font-src 'self'; " +
   "connect-src 'self'; base-uri 'none'; form-action 'self'; manifest-src 'self'";
 
-export function layout(site, { title, description, path, image, body, extraHead = '' }) {
+/** share: the name to send with the page's link; pages without it have no Share button. */
+export function layout(site, { title, description, path, image, body, share, extraHead = '' }) {
   const url = absolute(site, path);
   return `<!DOCTYPE html>
 ${html`<html lang="en">
@@ -84,6 +86,9 @@ ${raw(extraHead)}
 <header class="topbar">
   <div class="wrap topbar-inner">
     <a class="brand" href="/">${glyph('grid', 'brand-glyph')}<span>${site.title}</span></a>
+    ${share
+      ? html`<div class="share" data-share="${share}" hidden><span class="share-note" role="status"></span><button type="button" class="button">${glyph('share')}<span>Share</span></button></div>`
+      : ''}
   </div>
 </header>
 <main id="main" class="wrap">
@@ -158,6 +163,7 @@ ${groupApps(site, apps).map((group) => html`
 `;
   return layout(site, {
     title: site.title,
+    share: site.title,
     description: site.tagline,
     path: '/',
     image: '/og-image.png',
@@ -305,6 +311,7 @@ ${jsonLd({
 `;
   return layout(site, {
     title: `${app.name}: ${app.tagline}`,
+    share: app.name,
     description: app.description[0],
     path: `/${app.id}/`,
     image: `/assets/icons/${app.id}-512.png`,

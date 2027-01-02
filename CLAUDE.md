@@ -2,7 +2,7 @@
 
 Static download site for all of the user's apps. Plain Node (20+, no npm dependencies) generates HTML from
 `catalog/*.json` plus each app's latest GitHub release, and GitHub Actions deploys it to Cloudflare Pages.
-Current version: **1.10.0** (in `package.json`). First web app of the user; its lessons are in
+Current version: **1.11.0** (in `package.json`). First web app of the user; its lessons are in
 `~/claude/wisdom/web-app-handover.md`.
 
 ## Rules
@@ -41,6 +41,8 @@ Current version: **1.10.0** (in `package.json`). First web app of the user; its 
   the day of the move). Wend's were moved on 2027-01-02, when its code became private; new versions need no entry.
 - `demo` (an animated WebP and a still one for visitors who reduce motion) and `hebrew` (paragraphs shown right to left) in a
   catalog entry: shown above and inside the description. Wend's demo is drawn by `design/wend-demo/make.py`.
+- Share button (top bar, home and app pages; `share` in `layout`): sends the canonical address through the system's share window
+  on touch devices and copies it elsewhere. Hidden without JavaScript.
 - `src/build.mjs` — the build; `src/lib/` — assets (file name → platform/arch), releases (GitHub API),
   markdown (safe subset), render (templates), html (escaping).
 - `functions/api/feedback.mjs` — the one server function; `wrangler.toml` — its bindings; `migrations/` — its database.

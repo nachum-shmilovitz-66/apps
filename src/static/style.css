@@ -85,6 +85,13 @@ pre code { background: none; padding: 0; }
 .topbar-inner { height: 52px; display: flex; align-items: center; }
 .brand { display: inline-flex; align-items: center; gap: 9px; color: var(--text); font-weight: 600; font-size: 15px; }
 .brand:hover { text-decoration: none; }
+.share { display: flex; align-items: center; gap: 10px; margin-left: auto; }
+.share[hidden] { display: none; }
+.share-note { color: var(--secondary); font-size: 13px; white-space: nowrap; }
+@media (max-width: 520px) {
+  .share { position: relative; }
+  .share-note:not(:empty) { position: absolute; right: 0; top: calc(100% + 16px); padding: 6px 12px; background: var(--card); border: 1px solid var(--card-border); border-radius: var(--radius-card); }
+}
 .brand-glyph { width: 22px; height: 22px; fill: none; stroke: var(--accent); stroke-width: 1.7; stroke-linejoin: round; }
 
 /* Home */

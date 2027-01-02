@@ -211,3 +211,13 @@ test('a demo and a Hebrew introduction are shown escaped, right to left, with a 
   const plain = appPage(site, { ...app, hebrew: undefined, demo: undefined });
   assert.doesNotMatch(plain, /class="demo"|dir="rtl"/);
 });
+
+test('the home page and every app page have a Share button, hidden until the script runs; other pages have none', async (t) => {
+  const out = await mkdtemp(path.join(tmpdir(), 'apps-site-'));
+  t.after(() => rm(out, { recursive: true, force: true }));
+  const { site, apps } = await build({ out, token: '', fetchImpl: fakeGitHub() });
+  const read = (p) => readFile(path.join(out, p), 'utf8');
+  assert.ok((await read('index.html')).includes(`data-share="${site.title}" hidden`));
+  for (const app of apps) assert.ok((await read(`${app.id}/index.html`)).includes(`data-share="${app.name}" hidden`), app.id);
+  for (const p of ['404.html', 'feedback/index.html']) assert.ok(!(await read(p)).includes('data-share'), p);
+});
