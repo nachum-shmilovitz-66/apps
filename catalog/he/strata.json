@@ -1,0 +1,37 @@
+{
+  "tagline": "סביבת עבודה למסדי נתונים, SQL ו-NoSQL.",
+  "description": [
+    "Strata מציגה, מתשאלת ועורכת נתונים ב-SQL Server, Sybase ASE, PostgreSQL, MySQL ו-MariaDB, Oracle, SQLite, MongoDB ו-Redis.",
+    "יש בה עץ ניווט עם הגודל בדיסק, טבלאות נתונים שאפשר לערוך, עורך SQL עם השלמה אוטומטית ומסוף MongoDB. אין צורך להתקין תוכנת לקוח של מסד הנתונים."
+  ],
+  "features": [
+    "עץ ניווט עם גודל הטבלאות והאוספים",
+    "טבלת נתונים לעריכה ששומרת בטרנזקציה אחת ומזהה שינויים מתנגשים",
+    "עורך SQL עם צביעה והשלמה אוטומטית; הסקריפטים חוזרים בהפעלה הבאה",
+    "מסמכי MongoDB כעץ, כטבלה או כ-JSON, ומסוף עם השלמה אוטומטית",
+    "חיבורים מוצפנים כברירת מחדל, חיבורים לקריאה בלבד, וסיסמאות במאגר הסיסמאות של המערכת",
+    "ייבוא חיבורים מ-DBeaver ומ-NoSQLBooster; שורת הפקודה strata"
+  ],
+  "platforms": {
+    "macos": {
+      "requirements": "macOS 12 ומעלה, Apple silicon ו-Intel",
+      "install": [
+        "פותחים את קובץ ה-**.pkg** ופועלים לפי ההוראות. הקובץ חתום ומאושר על ידי Apple."
+      ]
+    },
+    "windows": {
+      "requirements": "Windows 10 או 11, x64 או ARM",
+      "install": [
+        "מריצים את קובץ ההתקנה המתאים למעבד (**x64** לרוב המחשבים, **ARM64** ל-Snapdragon ולדומים לו).",
+        "אם מופיעה הודעה ש-Windows SmartScreen הגן על המחשב, בוחרים **More info ▸ Run anyway**: קובץ ההתקנה עדיין לא חתום דיגיטלית."
+      ]
+    },
+    "linux": {
+      "requirements": "x64 או ARM64; קובץ .deb או .rpm",
+      "install": [
+        "Ubuntu או Debian: `sudo apt install ./Strata-<version>-linux-x64.deb`; Fedora או RHEL: `sudo dnf install ./Strata-<version>-linux-x64.rpm`.",
+        "לא צריך שום דבר נוסף: .NET כלול."
+      ]
+    }
+  }
+}

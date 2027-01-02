@@ -4,6 +4,7 @@
 import { readFile, readdir } from 'node:fs/promises';
 import path from 'node:path';
 import { PLATFORMS } from './assets.mjs';
+import { isolate } from './texts.mjs';
 
 const ID = /^[a-z0-9][a-z0-9-]*$/;
 const FILE = /^[A-Za-z0-9][A-Za-z0-9._-]*\.(png|jpg|jpeg|webp|svg)$/;
@@ -62,13 +63,67 @@ export function validateApp(app, source = 'entry') {
   return app;
 }
 
+/** Checks catalog/he/<id>.json against the English entry: the same texts, one for one. */
+export function validateHebrew(he, app, source = `he/${app.id}.json`) {
+  const errors = [];
+  const need = (ok, msg) => ok || errors.push(`${source}: ${msg}`);
+  const list = (value, english, name) => need(
+    english === undefined || !english.length ? value === undefined : isTextList(value) && value.length === english.length,
+    `"${name}" must have ${english?.length ?? 0} texts, like the English`,
+  );
+  need(isText(he?.tagline) && he.tagline.length <= 120, '"tagline" is required, at most 120 characters');
+  list(he?.description, app.description, 'description');
+  list(he?.features, app.features, 'features');
+  list(he?.howItWorks, app.howItWorks, 'howItWorks');
+  list(he?.screenshots, app.screenshots, 'screenshots');
+  list(he?.links, app.links, 'links');
+  need(isText(he?.demo) === Boolean(app.demo), '"demo" must describe the animation, if there is one');
+  need(Object.keys(he?.platforms ?? {}).sort().join() === Object.keys(app.platforms).sort().join(), '"platforms" must be the same as in the English');
+  for (const [p, { install }] of Object.entries(app.platforms)) {
+    need(isText(he?.platforms?.[p]?.requirements), `platforms.${p}.requirements is required`);
+    list(he?.platforms?.[p]?.install, install, `platforms.${p}.install`);
+  }
+  if (errors.length) throw new Error(errors.join('\n'));
+  return he;
+}
+
+/** The app as the Hebrew pages show it: the same entry and release with Hebrew texts. */
+export function inHebrew(app) {
+  const { he } = app;
+  const all = (texts) => texts?.map(isolate);
+  return {
+    ...app,
+    hebrew: undefined, // the short introduction for the English page
+    tagline: isolate(he.tagline),
+    description: all(he.description),
+    features: all(he.features),
+    howItWorks: all(he.howItWorks),
+    screenshots: app.screenshots?.map((s, i) => ({ ...s, alt: he.screenshots[i] })),
+    links: app.links?.map((l, i) => ({ ...l, label: isolate(he.links[i]) })),
+    demo: app.demo && { ...app.demo, alt: he.demo },
+    platforms: Object.fromEntries(Object.entries(app.platforms).map(([p, v]) => [p, {
+      ...v, requirements: isolate(he.platforms[p].requirements), install: all(he.platforms[p].install),
+    }])),
+  };
+}
+
+/** site.json as the Hebrew pages use it. The title is a name and stays. */
+export function siteInHebrew(site) {
+  return { ...site, lang: 'he', tagline: site.he.tagline, sections: site.sections.map((s) => ({ ...s, title: site.he.sections[s.id] })) };
+}
+
 export async function loadCatalog(dir) {
   const files = (await readdir(dir)).filter((f) => f.endsWith('.json')).sort();
   const apps = [];
   for (const f of files) {
     const app = validateApp(JSON.parse(await readFile(path.join(dir, f), 'utf8')), f);
     if (`${app.id}.json` !== f) throw new Error(`${f}: file name must be "${app.id}.json"`);
-    if (!app.hidden) apps.push(app);
+    if (app.hidden) continue;
+    const he = await readFile(path.join(dir, 'he', f), 'utf8').catch(() => {
+      throw new Error(`${f}: its Hebrew texts are missing (catalog/he/${f})`);
+    });
+    app.he = validateHebrew(JSON.parse(he), app);
+    apps.push(app);
   }
   const ids = new Set();
   for (const a of apps) {
@@ -86,6 +141,9 @@ export async function loadSite(file) {
   if (!/^[a-z0-9.-]+$/.test(site.domain)) throw new Error('site.json: "domain" must be a bare host name');
   if (!Array.isArray(site.sections) || !site.sections.length || !site.sections.every((s) => ID.test(s?.id ?? '') && isText(s?.title))) {
     throw new Error('site.json: "sections" must be a list of sections with an id and a title');
+  }
+  if (!isText(site.he?.tagline) || !site.sections.every((s) => isText(site.he.sections?.[s.id]))) {
+    throw new Error('site.json: "he" must have a tagline and a title for every section');
   }
   return site;
 }

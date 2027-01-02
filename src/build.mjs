@@ -11,7 +11,7 @@ import { existsSync, readdirSync } from 'node:fs';
 import path from 'node:path';
 import os from 'node:os';
 import { fileURLToPath } from 'node:url';
-import { loadCatalog, loadSite } from './lib/catalog.mjs';
+import { loadCatalog, loadSite, inHebrew, siteInHebrew } from './lib/catalog.mjs';
 import { fetchLatestRelease, fetchRecentReleases } from './lib/releases.mjs';
 import { homePage, appPage, notFoundPage, sitemap, feedbackPage, feedbackSentPage, feedbackFailedPage } from './lib/render.mjs';
 
@@ -112,15 +112,17 @@ export async function build({ out = path.join(root, 'dist'), token = process.env
   await cp(path.join(root, 'assets'), path.join(out, 'assets'), { recursive: true });
   await cp(path.join(root, 'src', 'static'), path.join(out, 'assets'), { recursive: true });
 
-  await writeFile(path.join(out, 'index.html'), homePage(site, apps));
-  await writeFile(path.join(out, '404.html'), notFoundPage(site));
-  for (const app of apps) {
-    await mkdir(path.join(out, app.id), { recursive: true });
-    await writeFile(path.join(out, app.id, 'index.html'), appPage(site, app));
-  }
-  for (const [dir, page] of [['feedback', feedbackPage(site, apps)], ['feedback/sent', feedbackSentPage(site)], ['feedback/failed', feedbackFailedPage(site)]]) {
-    await mkdir(path.join(out, dir), { recursive: true });
-    await writeFile(path.join(out, dir, 'index.html'), page);
+  const writePage = async (file, page) => {
+    await mkdir(path.dirname(path.join(out, file)), { recursive: true });
+    await writeFile(path.join(out, file), page);
+  };
+  for (const [dir, s, list] of [['', site, apps], ['he/', siteInHebrew(site), apps.map(inHebrew)]]) {
+    await writePage(`${dir}index.html`, homePage(s, list));
+    await writePage(`${dir}404.html`, notFoundPage(s));
+    for (const app of list) await writePage(`${dir}${app.id}/index.html`, appPage(s, app));
+    await writePage(`${dir}feedback/index.html`, feedbackPage(s, list));
+    await writePage(`${dir}feedback/sent/index.html`, feedbackSentPage(s));
+    await writePage(`${dir}feedback/failed/index.html`, feedbackFailedPage(s));
   }
   // Only this path runs the function; every page and file stays a free static request.
   await writeFile(path.join(out, '_routes.json'), '{"version":1,"include":["/api/feedback"],"exclude":[]}\n');

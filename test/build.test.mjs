@@ -65,7 +65,7 @@ test('build writes every page, CNAME, sitemap and assets', async (t) => {
   assert.deepEqual([...everyday.matchAll(/class="app-card-link"/g)].length, 2);
   for (const id of ['turnwise', 'sticker-search']) assert.ok(everyday.includes(`href="/${id}/"`), id);
   const sitemap = await readFile(path.join(out, 'sitemap.xml'), 'utf8');
-  assert.equal((sitemap.match(/<loc>/g) ?? []).length, apps.length + 2);
+  assert.equal((sitemap.match(/<loc>/g) ?? []).length, 2 * (apps.length + 2));
 });
 
 test('build fails when GitHub fails, so a broken site is never deployed', async () => {
@@ -217,7 +217,45 @@ test('the home page and every app page have a Share button, hidden until the scr
   t.after(() => rm(out, { recursive: true, force: true }));
   const { site, apps } = await build({ out, token: '', fetchImpl: fakeGitHub() });
   const read = (p) => readFile(path.join(out, p), 'utf8');
-  assert.ok((await read('index.html')).includes(`data-share="${site.title}" hidden`));
-  for (const app of apps) assert.ok((await read(`${app.id}/index.html`)).includes(`data-share="${app.name}" hidden`), app.id);
+  assert.ok((await read('index.html')).includes(`data-share="${site.title}" aria-label="Share this page" hidden`));
+  for (const app of apps) assert.ok((await read(`${app.id}/index.html`)).includes(`data-share="${app.name}" aria-label="Share this page" hidden`), app.id);
   for (const p of ['404.html', 'feedback/index.html']) assert.ok(!(await read(p)).includes('data-share'), p);
+});
+
+test('every page has a Hebrew twin, right to left, and the two link to each other', async (t) => {
+  const out = await mkdtemp(path.join(tmpdir(), 'apps-site-'));
+  t.after(() => rm(out, { recursive: true, force: true }));
+  const { site, apps } = await build({ out, token: '', fetchImpl: fakeGitHub() });
+  const read = (p) => readFile(path.join(out, p), 'utf8');
+  const pages = ['/', ...apps.map((a) => `/${a.id}/`), '/feedback/', '/feedback/sent/', '/feedback/failed/'];
+  for (const p of pages) {
+    const en = await read(`${p}index.html`);
+    const he = await read(`he${p}index.html`);
+    assert.match(en, /<html lang="en" dir="ltr">/, p);
+    assert.match(he, /<html lang="he" dir="rtl">/, p);
+    assert.ok(en.includes(`<a class="button" href="/he${p}" hreflang="he" lang="he">`), p);
+    assert.ok(he.includes(`<a class="button" href="${p}" hreflang="en" lang="en">`), p);
+    assert.ok(he.includes(`<link rel="canonical" href="https://${site.domain}/he${p}">`), p);
+    for (const page of [en, he]) {
+      assert.ok(page.includes(`hreflang="en" href="https://${site.domain}${p}"`) && page.includes(`hreflang="he" href="https://${site.domain}/he${p}"`), p);
+    }
+    // Inside the Hebrew pages every page link stays in Hebrew, except the language link and plain anchors.
+    const links = [...he.matchAll(/<a [^>]*href="(\/[^"]*)"[^>]*>/g)].filter((m) => !m[0].includes('hreflang="en"')).map((m) => m[1]);
+    assert.deepEqual(links.filter((l) => !l.startsWith('/he/')), [], p);
+  }
+  assert.ok((await read('he/feedback/index.html')).includes('action="/api/feedback?lang=he"'));
+  assert.ok((await read('he/404.html')).includes('<a class="button" href="/" hreflang="en"'));
+  assert.ok((await read('404.html')).includes('<a class="button" href="/he/" hreflang="he"'));
+});
+
+test('the downloads are the same in both languages', async (t) => {
+  const out = await mkdtemp(path.join(tmpdir(), 'apps-site-'));
+  t.after(() => rm(out, { recursive: true, force: true }));
+  const { apps } = await build({ out, token: '', fetchImpl: fakeGitHub() });
+  const links = (page) => [...page.matchAll(/href="(https:\/\/github\.com[^"]+)"/g)].map((m) => m[1]);
+  for (const app of apps) {
+    const [en, he] = await Promise.all(['', 'he/'].map((d) => readFile(path.join(out, d, app.id, 'index.html'), 'utf8')));
+    assert.ok(links(en).length > 1);
+    assert.deepEqual(links(he), links(en), app.id);
+  }
 });

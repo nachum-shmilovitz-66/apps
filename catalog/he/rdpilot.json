@@ -1,0 +1,43 @@
+{
+  "tagline": "מנהל חיבורים קטן ומהיר ל-Remote Desktop (RDP).",
+  "description": [
+    "RDPilot שומרת את כל חיבורי ה-Remote Desktop במקום אחד ופותחת אותם עם התאמת מהירות לאתרים איטיים.",
+    "היא מייבאת מ-Microsoft Remote Desktop ומ-Remote Desktop Manager ונשארת מסונכרנת איתם. ב-Mac אפשר לפתוח את החיבורים כלשוניות בחלון אחד."
+  ],
+  "features": [
+    "ייבוא וסנכרון מ-Microsoft Remote Desktop, מ-Remote Desktop Manager ומקובצי .rdp",
+    "פרופילי מהירות, ממהיר ועד אתר איטי מאוד, ובדיקת מהירות שמציעה פרופיל",
+    "חיבורים כלשוניות, עם טקסט Retina חד, לוח משותף, העתקת קבצים ותיקיות משותפות",
+    "פרטי כניסה שמורים, עם הסיסמאות ב-Keychain",
+    "מועדפים וקבוצות בתוך קבוצות; חיבור של קבוצה שלמה בבת אחת",
+    "היסטוריית חיבורים ובדיקת עדכונים אוטומטית"
+  ],
+  "screenshots": [
+    "RDPilot במצב בהיר: חיבורים מסודרים בקבוצות בסרגל הצד, אחד מהם נבחר וההגדרות שלו מוצגות לצידו",
+    "RDPilot במצב כהה, אותו חלון"
+  ],
+  "platforms": {
+    "macos": {
+      "requirements": "macOS 14 ומעלה, Apple silicon",
+      "install": [
+        "פותחים את קובץ ה-**.pkg** ופועלים לפי ההוראות. הקובץ חתום ומאושר על ידי Apple.",
+        "כדי לפתוח חיבורים בלשוניות, מתקינים את FreeRDP 3: `brew install freerdp`. בלעדיו, החיבורים נפתחים בחלונות של FreeRDP.",
+        "ייבוא מ-Microsoft Remote Desktop דורש גישה מלאה לדיסק (**System Settings ▸ Privacy & Security ▸ Full Disk Access**)."
+      ]
+    },
+    "windows": {
+      "requirements": "Windows 10 או 11, x64 או ARM; משתמשת ב-Remote Desktop המובנה",
+      "install": [
+        "מריצים את קובץ ההתקנה המתאים למעבד. ההתקנה היא למשתמש הנוכחי בלבד ולא דורשת הרשאות מנהל.",
+        "אם מופיעה הודעה ש-Windows SmartScreen הגן על המחשב, בוחרים **More info ▸ Run anyway**: קובץ ההתקנה עדיין לא חתום דיגיטלית."
+      ]
+    },
+    "linux": {
+      "requirements": "x64 או ARM64; קובץ .deb ל-Ubuntu 24.04+ ול-Debian 13, ו-AppImage לאחרות",
+      "install": [
+        "Ubuntu או Debian: `sudo apt install ./RDPilot-<version>-x64.deb` מתקין גם את FreeRDP 3.",
+        "AppImage: קודם מתקינים את FreeRDP 3 ואת `secret-tool` (למשל `sudo dnf install freerdp`), ואז מריצים `chmod +x` על הקובץ ופותחים אותו."
+      ]
+    }
+  }
+}

@@ -5,6 +5,22 @@
 (function () {
   'use strict';
 
+  // Hebrew for what this script writes; pages under /he/ have lang="he".
+  var HE = {
+    'Download for {system}': 'הורדה ל-{system}',
+    'Other systems': 'מערכות אחרות',
+    'Get it for iPhone or iPad': 'לאייפון ולאייפד',
+    'In testing on TestFlight': 'בבדיקה ב-TestFlight',
+    'See downloads': 'לכל ההורדות',
+    'Available for {systems}': 'זמינה ל-{systems}',
+    'Link copied': 'הקישור הועתק',
+    'Copy the address above': 'אפשר להעתיק את הכתובת מלמעלה',
+  };
+  function t(text, values) {
+    var out = (document.documentElement.lang === 'he' && HE[text]) || text;
+    return out.replace(/\{(\w+)\}/g, function (all, name) { return values[name]; });
+  }
+
   var LABELS = { macos: 'macOS', windows: 'Windows', linux: 'Linux', android: 'Android', ios: 'iOS', visualstudio: 'Visual Studio' };
 
   function detect() {
@@ -57,22 +73,22 @@
     if (best) {
       var a = best.querySelector('a');
       link.href = a.href;
-      link.querySelector('span').textContent = 'Download for ' + LABELS[best.dataset.platform];
+      link.querySelector('span').textContent = t('Download for {system}', { system: LABELS[best.dataset.platform] });
       note.textContent = best.dataset.label + (best.dataset.size ? ' · ' + best.dataset.size : '');
       best.classList.add('recommended');
       box.appendChild(note);
       var other = document.createElement('a');
       other.href = '#download';
       other.className = 'primary-note';
-      other.textContent = 'Other systems';
+      other.textContent = t('Other systems');
       box.appendChild(other);
     } else if (sys.os === 'ios' && document.querySelector('#download .testflight')) {
-      link.querySelector('span').textContent = 'Get it for iPhone or iPad';
-      note.textContent = 'In testing on TestFlight';
+      link.querySelector('span').textContent = t('Get it for iPhone or iPad');
+      note.textContent = t('In testing on TestFlight');
       box.appendChild(note);
     } else {
-      link.querySelector('span').textContent = 'See downloads';
-      note.textContent = 'Available for ' + platforms.join(', ');
+      link.querySelector('span').textContent = t('See downloads');
+      note.textContent = t('Available for {systems}', { systems: platforms.join(', ') });
       box.appendChild(note);
     }
   }
@@ -128,7 +144,7 @@
     var box = document.querySelector('[data-share]');
     var canonical = document.querySelector('link[rel=canonical]');
     if (!box || !canonical) return;
-    var note = box.querySelector('[role=status]');
+    var note = document.querySelector('.share-note');
     var url = canonical.href;
     var timer;
     function say(text) {
@@ -137,11 +153,11 @@
       timer = setTimeout(function () { note.textContent = ''; }, 4000);
     }
     function copy() {
-      var failed = function () { say('Copy the address above'); };
+      var failed = function () { say(t('Copy the address above')); };
       if (!navigator.clipboard) return failed();
-      navigator.clipboard.writeText(url).then(function () { say('Link copied'); }, failed);
+      navigator.clipboard.writeText(url).then(function () { say(t('Link copied')); }, failed);
     }
-    box.querySelector('button').addEventListener('click', function () {
+    box.addEventListener('click', function () {
       if (!navigator.share || !window.matchMedia('(pointer: coarse)').matches) return copy();
       navigator.share({ title: box.dataset.share, url: url }).catch(function (e) {
         // Closing the share window is not an error.

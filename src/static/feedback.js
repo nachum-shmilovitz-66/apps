@@ -12,6 +12,34 @@ const ONLINE_PAUSE = 10 * MINUTE;
 const STORE = 'feedback-outbox';
 const TIMEOUT = 20_000;
 
+// Hebrew for what this script writes. The kept reports hold the English text, which is translated when it is shown.
+const HEBREW = globalThis.document?.documentElement?.lang === 'he';
+export const HE = {
+  'Your saved message was sent.': 'ההודעה השמורה נשלחה.',
+  'Written {time}. {note}': 'נכתבה ב-{time}. {note}',
+  'Copy text': 'העתקת הטקסט',
+  Copied: 'הועתק',
+  'Not copied': 'לא הועתק',
+  'Waiting to be sent.': 'מחכה לשליחה.',
+  'Send now': 'שליחה עכשיו',
+  Delete: 'מחיקה',
+  'Too old to send, and no longer kept. Copy it if you still need it.': 'ישנה מדי לשליחה, וכבר לא נשמרת. אפשר להעתיק אותה אם היא עוד נחוצה.',
+  'Sending…': 'שולח…',
+  'It was not sent. {reason}': 'ההודעה לא נשלחה. {reason}',
+  "Saved. It will be sent when you're online, while this page is open.": 'נשמרה. היא תישלח כשיהיה חיבור לאינטרנט, כל עוד הדף הזה פתוח.',
+  'It could not be sent right now. Saved: it will be tried again while this page is open.': 'אי אפשר לשלוח כרגע. ההודעה נשמרה, והאתר ינסה שוב כל עוד הדף הזה פתוח.',
+  'It was not sent, and {n} messages are already waiting. Your text is still here: delete one below, or try again later.': 'ההודעה לא נשלחה, וכבר מחכות {n} הודעות. הטקסט עדיין כאן: אפשר למחוק אחת מהן למטה, או לנסות שוב מאוחר יותר.',
+  'It was not sent, and this browser does not let the page save it. Your text is still here: try again later.': 'ההודעה לא נשלחה, והדפדפן לא מאפשר לדף לשמור אותה. הטקסט עדיין כאן: אפשר לנסות שוב מאוחר יותר.',
+  'It was refused.': 'ההודעה נדחתה.',
+  'It could not be sent after {n} tries.': 'השליחה לא הצליחה אחרי {n} ניסיונות.',
+  // From the server (functions/api/feedback.mjs).
+  'It could not be accepted. Check the message and the email address.': 'כדאי לבדוק את ההודעה ואת כתובת המייל.',
+};
+
+function t(text, values = {}) {
+  return ((HEBREW && HE[text]) || text).replace(/\{(\w+)\}/g, (all, name) => values[name] ?? all);
+}
+
 /** 32 random hex characters: the report's own id, the same on every try. */
 export function newId() {
   return Array.from(crypto.getRandomValues(new Uint8Array(16)), (b) => b.toString(16).padStart(2, '0')).join('');
@@ -122,7 +150,7 @@ export function createOutbox({ storage, send, onChange = () => {}, onSent = () =
       r.next = after(r.step);
       if (result !== 'offline') r.reached = (r.reached ?? 0) + 1;
       if (result === 'final') r.stopped = message || 'It was refused.';
-      else if (r.reached >= MAX_TRIES) r.stopped = `It could not be sent after ${MAX_TRIES} tries.`;
+      else if (r.reached >= MAX_TRIES) r.stopped = 'It could not be sent after {n} tries.';
     });
   }
 
@@ -193,7 +221,7 @@ function setup(form) {
     storage: storage ?? nothing,
     send: (report) => post(report, { late: true }),
     onChange: draw,
-    onSent: () => say('Your saved message was sent.'),
+    onSent: () => say(t('Your saved message was sent.')),
   });
 
   function action(label, run, disabled = false) {
@@ -215,28 +243,28 @@ function setup(form) {
     title.className = 'outbox-title';
     title.textContent = report.fields.message.slice(0, 120);
     sub.className = 'secondary small';
-    sub.textContent = `Written ${writtenAt(report.written).slice(0, 16)}. ${note}`;
+    sub.textContent = t('Written {time}. {note}', { time: writtenAt(report.written).slice(0, 16), note });
     text.append(title, sub);
     li.append(text, ...buttons);
     return li;
   }
 
-  const copy = (report) => action('Copy text', async (b) => {
+  const copy = (report) => action(t('Copy text'), async (b) => {
     try {
       await navigator.clipboard.writeText(report.fields.message);
-      b.textContent = 'Copied';
-    } catch { b.textContent = 'Not copied'; }
+      b.textContent = t('Copied');
+    } catch { b.textContent = t('Not copied'); }
   });
 
   function draw() {
     const kept = outbox.list();
     rows.replaceChildren(
-      ...kept.map((r) => row(r, r.stopped ?? 'Waiting to be sent.', [
-        action('Send now', () => outbox.sendNow(r.id), outbox.isBusy()),
+      ...kept.map((r) => row(r, r.stopped ? t(r.stopped, { n: MAX_TRIES }) : t('Waiting to be sent.'), [
+        action(t('Send now'), () => outbox.sendNow(r.id), outbox.isBusy()),
         ...(r.stopped ? [copy(r)] : []),
-        action('Delete', () => outbox.remove(r.id)),
+        action(t('Delete'), () => outbox.remove(r.id)),
       ])),
-      ...old.map((r) => row(r, 'Too old to send, and no longer kept. Copy it if you still need it.', [copy(r)])),
+      ...old.map((r) => row(r, t('Too old to send, and no longer kept. Copy it if you still need it.'), [copy(r)])),
     );
     box.hidden = !kept.length && !old.length;
   }
@@ -248,25 +276,25 @@ function setup(form) {
     const same = current && JSON.stringify(current.fields) === JSON.stringify(fields);
     if (!same) current = { id: newId(), written: Date.now(), fields };
     button.disabled = true;
-    say('Sending…');
+    say(t('Sending…'));
     const { result, message } = await post(current);
     button.disabled = false;
     if (result === 'sent') {
       current = null;
       form.elements.message.value = '';
-      location.assign('/feedback/sent/');
+      location.assign(HEBREW ? '/he/feedback/sent/' : '/feedback/sent/');
     } else if (result === 'final') {
-      say(`It was not sent. ${message}`);
+      say(t('It was not sent. {reason}', { reason: t(message) }));
     } else if (outbox.keep(current, result)) {
       current = null;
       form.elements.message.value = '';
       say(result === 'offline'
-        ? "Saved. It will be sent when you're online, while this page is open."
-        : 'It could not be sent right now. Saved: it will be tried again while this page is open.');
+        ? t("Saved. It will be sent when you're online, while this page is open.")
+        : t('It could not be sent right now. Saved: it will be tried again while this page is open.'));
     } else {
       say(outbox.list().length >= MAX_KEPT
-        ? `It was not sent, and ${MAX_KEPT} messages are already waiting. Your text is still here: delete one below, or try again later.`
-        : 'It was not sent, and this browser does not let the page save it. Your text is still here: try again later.');
+        ? t('It was not sent, and {n} messages are already waiting. Your text is still here: delete one below, or try again later.', { n: MAX_KEPT })
+        : t('It was not sent, and this browser does not let the page save it. Your text is still here: try again later.'));
     }
   });
 

@@ -7,5 +7,9 @@
   "sections": [
     { "id": "tools", "title": "Tools" },
     { "id": "everyday", "title": "Everyday and fun" }
-  ]
+  ],
+  "he": {
+    "tagline": "אפליקציות קטנות וממוקדות ל-macOS, ל-Windows, ללינוקס ולאנדרואיד. בוחרים אפליקציה, מורידים את קובץ ההתקנה למערכת שלכם, וזהו.",
+    "sections": { "tools": "כלים", "everyday": "ליומיום ולכיף" }
+  }
 }

@@ -167,3 +167,10 @@ test('the feedback key is not in the repository', async () => {
     assert.doesNotMatch(await readFile(new URL(f, import.meta.url), 'utf8'), /shmilovitz-feedback/);
   }
 });
+
+test('the Hebrew form comes back to the Hebrew pages; any other language value is ignored', async () => {
+  const from = (query, fields) => new Request(`https://apps.example/api/feedback${query}`, post(fields));
+  assert.equal(await send(setup().env, from('?lang=he', good)), '/he/feedback/sent/');
+  assert.equal(await send(setup().env, from('?lang=he', { ...good, message: '' })), '/he/feedback/failed/');
+  assert.equal(await send(setup().env, from('?lang=//evil.example', good)), '/feedback/sent/');
+});

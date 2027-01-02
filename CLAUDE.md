@@ -2,7 +2,7 @@
 
 Static download site for all of the user's apps. Plain Node (20+, no npm dependencies) generates HTML from
 `catalog/*.json` plus each app's latest GitHub release, and GitHub Actions deploys it to Cloudflare Pages.
-Current version: **1.11.0** (in `package.json`). First web app of the user; its lessons are in
+Current version: **1.12.0** (in `package.json`). First web app of the user; its lessons are in
 `~/claude/wisdom/web-app-handover.md`.
 
 ## Rules
@@ -43,6 +43,11 @@ Current version: **1.11.0** (in `package.json`). First web app of the user; its 
   catalog entry: shown above and inside the description. Wend's demo is drawn by `design/wend-demo/make.py`.
 - Share button (top bar, home and app pages; `share` in `layout`): sends the canonical address through the system's share window
   on touch devices and copies it elsewhere. Hidden without JavaScript.
+- Two languages: English at `/`, Hebrew (right to left) at `/he/`, the same pages and templates. The pages' own texts are in
+  `src/lib/texts.mjs`, each app's in `catalog/he/<id>.json`, the scripts' in `site.js` and `feedback.js`. **Change the Hebrew
+  together with the English:** a missing text fails the build, a changed one doesn't. Visitors are never redirected by language.
+- Light and dark: `src/static/theme.js` (in the head, before the styles). No choice means the system's; the choice is kept in the
+  browser only. The dark tokens are in `style.css` twice; a test keeps them equal.
 - `src/build.mjs` — the build; `src/lib/` — assets (file name → platform/arch), releases (GitHub API),
   markdown (safe subset), render (templates), html (escaping).
 - `functions/api/feedback.mjs` — the one server function; `wrangler.toml` — its bindings; `migrations/` — its database.

@@ -1,0 +1,36 @@
+{
+  "tagline": "לקוח API לשירותי REST, SOAP ו-WCF, באפליקציה אחת.",
+  "description": [
+    "Conduit שולחת בקשות REST, בונה קריאות SOAP ישירות מקובץ WSDL וקוראת לשירותי WCF, הכול מחלון אחד.",
+    "שורת הפקודה conduit מריצה את אותן בקשות ואוספים מתוך סקריפטים או תהליך CI."
+  ],
+  "features": [
+    "בקשות REST עם כותרות, גוף, הזדהות, אוספים, סביבות ומשתני {{variables}}, וגם היסטוריה ובדיקות",
+    "ייבוא וייצוא של אוספי Postman v2.1; הדבקת פקודת curl, או העתקה של כל בקשה כ-curl",
+    "טעינת WSDL וקבלת מעטפות SOAP 1.1/1.2 מוכנות לכל פעולה, עם בדיקות XPath",
+    "קריאה לשירותי WCF מסוג .svc דרך basicHttp, wsHttp או netTcp",
+    "משתנים סודיים נשמרים ב-Keychain או באחסון המוגן של Windows; סביבת העבודה מוצפנת",
+    "שורת הפקודה conduit עם דוחות JUnit ו-JSON ל-CI"
+  ],
+  "platforms": {
+    "macos": {
+      "requirements": "macOS 12 ומעלה, Apple silicon ו-Intel",
+      "install": [
+        "פותחים את קובץ ה-**.pkg** ופועלים לפי ההוראות. הקובץ חתום ומאושר על ידי Apple."
+      ]
+    },
+    "windows": {
+      "requirements": "Windows 10 או 11, x64 או ARM",
+      "install": [
+        "מריצים את קובץ ההתקנה המתאים למעבד (**x64** לרוב המחשבים, **ARM64** ל-Surface Pro X, ל-Snapdragon ולדומים להם).",
+        "אם מופיעה הודעה ש-Windows SmartScreen הגן על המחשב, בוחרים **More info ▸ Run anyway**: קובץ ההתקנה עדיין לא חתום דיגיטלית."
+      ]
+    },
+    "linux": {
+      "requirements": "x64 או ARM64; קובץ .deb ל-Ubuntu ול-Debian, קובץ .tar.gz לכל הפצה",
+      "install": [
+        "Ubuntu או Debian: `sudo apt install ./Conduit-<version>-linux-amd64.deb` (במעבד ARM משתמשים בקובץ arm64)."
+      ]
+    }
+  }
+}

@@ -23,7 +23,9 @@ const LATER = { ok: false, message: 'It could not be sent right now.', retry: tr
 
 function answerWith(request, result) {
   if (/\bapplication\/json\b/i.test(request.headers.get('Accept') ?? '')) return Response.json(result, { headers: HEADERS });
-  return new Response(null, { status: 303, headers: { ...HEADERS, Location: result.ok ? '/feedback/sent/' : '/feedback/failed/' } });
+  // The Hebrew form posts to /api/feedback?lang=he, to come back to a Hebrew page.
+  const base = new URL(request.url).searchParams.get('lang') === 'he' ? '/he' : '';
+  return new Response(null, { status: 303, headers: { ...HEADERS, Location: `${base}/feedback/${result.ok ? 'sent' : 'failed'}/` } });
 }
 
 /** The body as text, or null past the limit, whatever Content-Length says. */
